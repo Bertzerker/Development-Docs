@@ -5,7 +5,13 @@
 
 ## 01 · Define the game
 
-Write `GAME_DESIGN.md`. Describe what the player does repeatedly, what makes it fun, the art direction, multiplayer needs, target hardware and what counts as finished. List what can wait.
+Write a short `GAME_DESIGN.md` that every agent can refer to. Answer five questions before assigning work.
+
+- **What does the player do repeatedly?** Name the genre, core actions and reward for completing a loop.
+- **How should it feel?** Describe the art direction, camera, physics and control style.
+- **How big is the game?** Set limits on locations, missions and playable characters. List ideas that can wait.
+- **Where and how will people play?** Choose platforms, minimum hardware, input devices and single-player or multiplayer support.
+- **What counts as finished?** Give the first playable build and the full release separate acceptance criteria.
 
 **Example first milestone** — Walk down one street, enter a car, complete a delivery, then save and reload. Build the city once that loop works.
 
@@ -13,7 +19,14 @@ Write `GAME_DESIGN.md`. Describe what the player does repeatedly, what makes it 
 
 Choose an engine such as Godot, Unreal, Source or id Tech, or build a small custom runtime. Make features load independently like mods. A vehicle developer should be able to spawn a car on a test track without loading the city.
 
-Document units, coordinates, events, asset formats and save data in `ENGINE.md`. Add quick reloads, debug commands, logging and a repeatable test scene.
+Document units, coordinates, events, asset formats and save data in `ENGINE.md`. Give each worker a fast way to reproduce the same situation.
+
+- Load one module with a small test scene and substitute unfinished dependencies with simple stand-ins.
+- Support hot reloading where practical. Otherwise provide a quick scene restart.
+- Add debug commands to spawn objects, reset the scene and jump to a mission checkpoint.
+- Log inputs, events and errors. Let automated tests launch the same scene with a fixed starting state.
+
+Try the sandbox yourself. Can you change the braking force, reset the car and repeat the same stop without loading the open world?
 
 ## GitHub in five minutes
 
@@ -71,6 +84,8 @@ The lead summarizes these files in `WORKERS.md`. Keep confirmed bugs in `BUGS.md
 
 ## 04 · Build a Vertical Slice
 
+*Step 08 starts here. Repeat these tests as the game grows.*
+
 A vertical slice is a small, playable section that shows how the finished game should feel. Pick one mission that exercises the core systems together. For the GTA-style game, build **one block, one car, one character and one delivery**.
 
 1. **Start on foot.** Find the parked car using the map and approach the driver’s door.
@@ -80,6 +95,26 @@ A vertical slice is a small, playable section that shows how the finished game s
 5. **Save and reload.** Confirm the car stays parked, the mission stays complete and the player cannot collect twice.
 
 Try breaking the sequence. Block the driver’s door, abandon the car halfway through or reload just before delivery. Ask QA to turn each failure into a repeatable test.
+
+### 08 · Test Everything in Parallel
+
+Start testing with the first playable slice and keep these checks running throughout production. Give QA agents the same build and separate save folders so they can work simultaneously without changing each other’s results.
+
+| Test | What to check in the delivery mission |
+| --- | --- |
+| Unit and integration | Check the reward calculation alone, then confirm that completing the mission pays exactly once. |
+| Automated gameplay | Replay recorded inputs from a known starting state. Check each objective and the final balance. |
+| Physics and collision | Hit a curb, brake on a slope and try exiting beside a wall. Check for clipping and stuck characters. |
+| Visual regression | Compare screenshots from fixed camera positions under the same lighting. Review unexpected changes to shadows, animation and HUD layout. |
+| Save and load | Reload before and after payment. Open an older save and check inventory, position and mission state. |
+| Stress and stability | Increase traffic and loop the route across district boundaries. Watch for crashes, memory growth and missing scenery. |
+| Multiplayer, if supported | Disconnect and rejoin during the delivery. Compare vehicle ownership, mission state and rewards across clients. |
+
+**Workers** run their own test scenes as they build. **The lead** merges one tested change at a time into `development` and reruns the mission after each merge. Mark every check as passed, failed or untested.
+
+**Make failures reproducible.** In `BUGS.md`, record the build ID, starting save, inputs, expected result and actual result. Attach relevant logs, screenshots or a short recording. Keep a test for each fixed bug so it stays fixed.
+
+**Keep human playtesting in the loop.** Watch a first-time player navigate without hints. Ask where the controls felt awkward, whether the camera was comfortable and when the mission dragged. Use that feedback to refine the slice.
 
 > **Ready to expand?** Hand the game to someone without explaining the controls. Can they finish the mission unaided? Do they want another run? If the drive feels dull, tune the handling or route before building more streets.
 
@@ -93,16 +128,16 @@ Once the first mission works, tag it as a playable checkpoint. Expand in small b
 >
 > Preserve original assets. Ask before compressing textures or audio, reducing mesh detail, lowering simulation quality or removing content. Keep unrelated refactoring and dependency upgrades out of feature work.
 
-### Test in parallel, integrate frequently
-
-- **Workers** run their own test scenes while other features are being built. Report what passed, what failed and what was never run.
-- **The lead** merges one tested change at a time into `development`. Replay the delivery after each merge so a new failure is easy to trace.
-- **QA agents** split the work across physics, save compatibility, visual comparisons and long sessions. For multiplayer, include disconnects and reconnects. Attach the build ID, reproduction steps, expected result, actual result and relevant logs or footage.
-- **You** judge steering feel, camera comfort, pacing and whether the next mission is worth playing. Feed those decisions back into the design before scaling up content.
-
 ## 06 · Models and motion capture
 
-Use Higgsfield for character references. Prepare the game mesh in Blender with rigging, weight painting and volume-preserving deformation tools. Check shoulders, knees and elbows in extreme poses before recording a full animation set.
+Use Higgsfield for character references. In Blender, prepare the mesh and enable tools or add-ons for rigging, weight painting and volume preservation.
+
+1. Fit the skeleton to the character and check where the elbows and knees bend.
+2. Start with automatic weights. Paint corrections where a joint pulls nearby clothing or collapses the mesh.
+3. Set up inverse kinematics for planted feet and hands gripping the steering wheel. Check volume around the shoulders and hips in a seated pose.
+4. Export one short clip and verify scale, facing direction and root motion in the engine before recording a full set.
+
+### Six-color motion capture
 
 **Starter kit** — Black fitted clothing, fluorescent markers, even lighting, a tripod and one 1080p or 4K camera at 60 fps. Record with OBS Studio. Start with three colors for a single view. Add three more for the reverse view.
 
@@ -121,16 +156,69 @@ Use multiple markers per color. Place them over joint landmarks and along the to
 3. **Retarget** the tracked motion to the Blender rig. Have AI flag missing frames and smooth jitter. Check foot contact and hand placement in the engine.
 4. **Capture details** in separate close-ups. Record fingers against a plain background. For expressions, use small skin-safe markers and contrasting lipstick.
 
-## 07 · Build sound in layers
+## 07 · Sound Design
 
-Record original sounds and keep clean masters. Use a sampler for playback, pitch bends and filtering. Turn short cycles into wavetables for sustained tones. Layer and compress the result as needed.
+Build a reusable library of original recordings and synthesized sounds. Keep clean masters and label each take by source, action and microphone position.
 
-For a car, drive engine pitch from RPM, tire noise from slip and wind from speed. Test each layer alone, then listen from inside and outside the car.
+- **Shape the sound.** Pitch-bend an engine rev, stretch a scrape or filter a door slam to suggest a closed cabin.
+- **Synthesize new textures.** Loop short waveform cycles in a wavetable synth for sustained tones. Try granular synthesis on a gravel recording for tire skids.
+- **Layer and vary.** Combine a sharp impact with a low thump and a short rattle. Randomize takes and vary pitch slightly so repeated impacts sound distinct.
+- **Mix in context.** Use compression to control peaks. Test distance, direction, occlusion behind walls and reverb in tunnels.
 
-## 08 · Optimize and ship
+**Example vehicle mix** — Tie engine pitch to RPM, transmission sounds to gear changes, tire noise to slip and wind to speed. Listen inside the cabin, beside the road and in a tunnel. If a gear change masks a mission cue, adjust that layer independently.
 
-**Example target** — Core i5-8400 · GTX 1070 · 8 GB RAM · 1080p · 60 fps · 16.7 ms per frame.
+## 09 · Optimize Aggressively
 
-Replay a demanding route on target hardware. Measure CPU and GPU time, memory and frame spikes. Fix the biggest bottleneck, repeat the route and compare visual quality. Evaluate Vulkan or DirectX against those measurements. Keep hardware ray tracing optional for supported GPUs.
+Once the game is feature-complete, give the agents a measurable target and a repeatable benchmark. Specify the graphics preset so every run uses the same settings.
 
-Before release, test a clean install, older saves, controls, accessibility settings and asset licenses. Tag the exact build you ship and keep a tested recovery point.
+| Example target | Budget |
+| --- | --- |
+| CPU | Intel Core i5-8400 |
+| GPU | NVIDIA GTX 1070 |
+| System memory | 8 GB RAM |
+| Display | 1920 × 1080 at the medium preset |
+| Performance | 60 fps, about 16.7 ms per frame |
+
+**Profile first.** Record a baseline on the target machine. Drive through dense traffic, cross a district boundary and enter a busy intersection. Capture CPU and GPU frame times, memory use and individual stutters. An average of 60 fps can hide a long pause whenever the next district loads.
+
+| If the profiler shows… | Investigate |
+| --- | --- |
+| CPU time spent on traffic | Stagger distant AI updates, simplify distant physics and move independent work to other threads. |
+| GPU time spent drawing the city | Test levels of detail, occlusion culling, batching and fewer draw calls. |
+| Memory pressure | Check for retained assets, cap caches and unload unused districts. Test approved texture and audio compression on copies. |
+| Hitches on first use | Separate asset loading from shader compilation. Try preloading nearby assets or warming up shaders. |
+
+Change one thing at a time and replay the route. Compare timings, screenshots and gameplay against the baseline. Keep changes that improve the measured problem without breaking the agreed quality target.
+
+Evaluate Vulkan or DirectX backends on the hardware you support. If you add RTX effects, keep ray tracing optional and test the standard rendering path on the GTX 1070.
+
+### Test one final time
+
+Run the full parallel suite from Step 08 against the optimized release candidate. Repeat the benchmark on minimum hardware and check each supported renderer. Then have a person play through the delivery from a fresh start and an older save. Check for changes in handling, timing, audio and visual quality. If a fix changes the build, rerun the affected tests before signing off.
+
+## 10 · Package and Release
+
+Automate the build so another developer can reproduce it from the same commit, tool versions and dependencies.
+
+- [ ] **Build cleanly.** Package from a fresh checkout. Verify that required assets are included and local credentials, caches and development files are excluded.
+- [ ] **Check rights and credits.** Review licenses for dependencies, models, fonts, music and recordings. Include required notices.
+- [ ] **Install on a clean machine.** Launch without the editor or development tools. Test updates and uninstall behavior.
+- [ ] **Check player settings.** Verify graphics presets, audio levels, remappable controls, subtitles and accessibility options persist after restarting.
+- [ ] **Protect saves.** Back up a representative older save, upgrade it and confirm progress survives. Test recovery using the backup.
+- [ ] **Verify diagnostics.** Confirm a controlled test failure produces a useful crash report with the correct build ID.
+- [ ] **Prepare rollback.** Tag the exact commit, archive the tested package and release notes, and verify that the previous working build can be restored.
+
+Ship the package you tested. Keep the build ID visible so players can tell you which version produced a bug.
+
+---
+
+## Golden Rules
+
+1. **One architecture, many independent agents.** Give each worker clear ownership.
+2. **Define interfaces before distributing work.** Agree on how systems communicate.
+3. **Build small, test independently, integrate frequently.** Keep one mission playable throughout development.
+4. **Use files as persistent agent memory.** Record decisions, handoffs and known bugs.
+5. **Keep the project under version control.** Tag working builds and back up original assets independently.
+6. **Never let AI silently sacrifice quality for performance.** Require approval for quality trade-offs.
+7. **Prove the game is fun before scaling production.** Watch real people play.
+8. **Optimize against measured targets.** Verify improvements on the hardware you promised to support.
