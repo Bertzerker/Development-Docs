@@ -15,7 +15,7 @@ Choose an engine such as Godot, Unreal, Source or id Tech, or build a small cust
 
 Document units, coordinates, events, asset formats and save data in `ENGINE.md`. Add quick reloads, debug commands, logging and a repeatable test scene.
 
-## 03 · GitHub in five minutes
+## GitHub in five minutes
 
 **Git** records project history. **GitHub** hosts the shared repository. Think of a commit as a save point for the project.
 
@@ -34,29 +34,71 @@ Keep `main` playable. Combine features on `development`, test them together, the
 
 Use Git LFS for large binary assets. Back up originals separately. Exclude caches, generated builds and secrets.
 
-## 04 · Set up the agents
+## 03 · Establish an Agent Hierarchy
 
-Give the lead agent the design and engine rules. Ask it to write one prompt per worker. Keep the lead focused on the engine, shared interfaces, integration and fixes.
+Start with one **lead agent**. Give it the game design, the current project and your first playable milestone. Ask it to identify what the engine must provide before workers can build features independently.
 
-| Worker | Owns | Quick test |
+### Prompt for the lead agent
+
+> Read `GAME_DESIGN.md` and inspect the project. Build the smallest sandbox that supports our first mission. Document the shared interfaces in `ENGINE.md` and the working rules in `AGENTS.md`. Write a separate, ready-to-use prompt for each worker. Include its branch, worktree, files, dependencies, test scene and definition of done.
+>
+> Keep your own coding focused on the engine, integration and fixes where systems meet. Review worker handoffs, merge tested changes and update `WORKERS.md`. Send feature-specific bugs back to the worker responsible.
+
+### GTA-style example · Who builds what?
+
+Each worker owns the logic for one part of the game. Give workers simple stand-ins for unfinished dependencies so they can start in parallel.
+
+| Agent | Owns | First independent test |
 | --- | --- | --- |
-| World | Streets and streaming | Cross a district boundary |
-| Vehicles | Handling and damage | Brake, turn and collide |
-| Characters | Movement and animation | Enter and exit a car |
-| Weapons | Firing and impacts | Hit a moving target |
-| NPCs | Traffic and navigation | Reroute around a blocked road |
+| Lead | Engine, shared events, loading and saves | Load one test scene, save and restore it |
+| Open world | Streets, buildings, collision and streaming | Cross a district boundary without falling through the road |
+| Vehicles | Steering, braking, suspension and damage | Drive a slalom and brake on a slope |
+| Characters | Walking, interaction and animation | Enter and leave a stationary car |
+| Weapons | Firing, ammunition and hit detection | Hit a moving target and reload |
+| NPCs | Pedestrian behavior, traffic and navigation | Reroute around a blocked street |
+| Missions | Objectives, rewards and failure conditions | Complete a delivery and receive payment once |
+| Audio | Engine sounds, impacts and spatial mixing | Hear a passing car move across the stereo field |
+| UI | Prompts, map and HUD | Switch from a walking prompt to a speedometer |
+| QA | Automated scenarios and regression tests | Replay the mission from a clean save |
 
-**Reusable worker prompt**
+**How the pieces fit together** — When the player enters a car, the character system requests a seat. The vehicle system confirms it and emits a `DriverSeated` event. The camera, HUD and audio respond independently. The UI worker can simulate that event before the car is drivable.
 
-> Read GAME_DESIGN.md, ENGINE.md and AGENTS.md. Implement [feature] on [branch] within [owned files]. Demonstrate [acceptance test] in [test scene]. Ask the lead before changing shared interfaces. Report changes, test results, blockers and the commit ID in your own handoff file.
+### Prompt for a worker
 
-Have the lead consolidate handoffs in `WORKERS.md` so workers never overwrite one another’s reports.
+> Read `GAME_DESIGN.md`, `ENGINE.md` and `AGENTS.md`. Implement [feature] on [branch] in [worktree]. Edit only [owned files]. Use [shared interface] and demonstrate [expected behavior] in [test scene]. Flag any required interface change to the lead. Write a handoff in `handoffs/[worker].md` with the commit ID, what changed, how to run it, test results and outstanding issues.
 
-## 05 · Build and test in parallel
+The lead summarizes these files in `WORKERS.md`. Keep confirmed bugs in `BUGS.md` and record decisions worth preserving in `DECISIONS.md` so the next session can pick up where the last one ended.
 
-Run worker tests alongside development. After each merge, replay the first mission, check save compatibility and compare screenshots. Give QA the build ID, inputs, expected result and actual result for each bug. Play it yourself to judge feel and pacing.
+## 04 · Build a Vertical Slice
 
-**Defer optimization until the game works.** Log performance issues and fix anything blocking playtesting. Require approval before reducing quality, compressing assets or replacing originals.
+A vertical slice is a small, playable section that shows how the finished game should feel. Pick one mission that exercises the core systems together. For the GTA-style game, build **one block, one car, one character and one delivery**.
+
+1. **Start on foot.** Find the parked car using the map and approach the driver’s door.
+2. **Get in.** Check that the animation, camera, controls, sound and HUD switch together.
+3. **Drive the route.** Navigate a tight corner, avoid a pedestrian and stop at the destination.
+4. **Finish the job.** Exit the car, deliver the package and collect the reward.
+5. **Save and reload.** Confirm the car stays parked, the mission stays complete and the player cannot collect twice.
+
+Try breaking the sequence. Block the driver’s door, abandon the car halfway through or reload just before delivery. Ask QA to turn each failure into a repeatable test.
+
+> **Ready to expand?** Hand the game to someone without explaining the controls. Can they finish the mission unaided? Do they want another run? If the drive feels dull, tune the handling or route before building more streets.
+
+## 05 · Make the Game
+
+Once the first mission works, tag it as a playable checkpoint. Expand in small batches. Add a second vehicle to test whether handling can vary without rewriting the controller. Add a second district to exercise streaming. Then ask the mission worker to create a route that crosses both districts.
+
+### Give the agents a clear optimization policy
+
+> Prioritize gameplay and correctness. Record performance problems, but spend time on them during development only when they block testing or make the game unplayable. If that happens, measure the bottleneck and make the smallest useful fix. Leave the final frame-rate target for the optimization pass.
+>
+> Preserve original assets. Ask before compressing textures or audio, reducing mesh detail, lowering simulation quality or removing content. Keep unrelated refactoring and dependency upgrades out of feature work.
+
+### Test in parallel, integrate frequently
+
+- **Workers** run their own test scenes while other features are being built. Report what passed, what failed and what was never run.
+- **The lead** merges one tested change at a time into `development`. Replay the delivery after each merge so a new failure is easy to trace.
+- **QA agents** split the work across physics, save compatibility, visual comparisons and long sessions. For multiplayer, include disconnects and reconnects. Attach the build ID, reproduction steps, expected result, actual result and relevant logs or footage.
+- **You** judge steering feel, camera comfort, pacing and whether the next mission is worth playing. Feed those decisions back into the design before scaling up content.
 
 ## 06 · Models and motion capture
 
