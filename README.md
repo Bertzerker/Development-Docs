@@ -3,7 +3,22 @@
 
 > Build one playable scene. Give each agent a way to test its work in isolation. Bring the pieces together while changes are still small.
 
-## 01 · Define the game
+## Table of Contents
+
+- [1. Define the game](#1-define-the-game)
+- [2. Make a sandbox](#2-make-a-sandbox)
+- [GitHub in five minutes](#github-in-five-minutes)
+- [3. Establish an Agent Hierarchy](#3-establish-an-agent-hierarchy)
+- [4. Build a Vertical Slice](#4-build-a-vertical-slice)
+  - [Test Everything in Parallel](#test-everything-in-parallel)
+- [5. Make the Game](#5-make-the-game)
+- [6. Models and motion capture](#6-models-and-motion-capture)
+- [7. Sound Design](#7-sound-design)
+- [8. Optimize Aggressively](#8-optimize-aggressively)
+- [9. Package and Release](#9-package-and-release)
+- [Golden Rules](#golden-rules)
+
+## 1. Define the game
 
 Write a short `GAME_DESIGN.md` that every agent can refer to. Answer five questions before assigning work.
 
@@ -15,7 +30,7 @@ Write a short `GAME_DESIGN.md` that every agent can refer to. Answer five questi
 
 **Example first milestone** — Walk down one street, enter a car, complete a delivery, then save and reload. Build the city once that loop works.
 
-## 02 · Make a sandbox
+## 2. Make a sandbox
 
 Choose an engine such as Godot, Unreal, Source or id Tech, or build a small custom runtime. Make features load independently like mods. A vehicle developer should be able to spawn a car on a test track without loading the city.
 
@@ -47,7 +62,7 @@ Keep `main` playable. Combine features on `development`, test them together, the
 
 Use Git LFS for large binary assets. Back up originals separately. Exclude caches, generated builds and secrets.
 
-## 03 · Establish an Agent Hierarchy
+## 3. Establish an Agent Hierarchy
 
 Start with one **lead agent**. Give it the game design, the current project and your first playable milestone. Ask it to identify what the engine must provide before workers can build features independently.
 
@@ -82,9 +97,7 @@ Each worker owns the logic for one part of the game. Give workers simple stand-i
 
 The lead summarizes these files in `WORKERS.md`. Keep confirmed bugs in `BUGS.md` and record decisions worth preserving in `DECISIONS.md` so the next session can pick up where the last one ended.
 
-## 04 · Build a Vertical Slice
-
-*Step 08 starts here. Repeat these tests as the game grows.*
+## 4. Build a Vertical Slice
 
 A vertical slice is a small, playable section that shows how the finished game should feel. Pick one mission that exercises the core systems together. For the GTA-style game, build **one block, one car, one character and one delivery**.
 
@@ -96,7 +109,7 @@ A vertical slice is a small, playable section that shows how the finished game s
 
 Try breaking the sequence. Block the driver’s door, abandon the car halfway through or reload just before delivery. Ask QA to turn each failure into a repeatable test.
 
-### 08 · Test Everything in Parallel
+### Test Everything in Parallel
 
 Start testing with the first playable slice and keep these checks running throughout production. Give QA agents the same build and separate save folders so they can work simultaneously without changing each other’s results.
 
@@ -118,7 +131,7 @@ Start testing with the first playable slice and keep these checks running throug
 
 > **Ready to expand?** Hand the game to someone without explaining the controls. Can they finish the mission unaided? Do they want another run? If the drive feels dull, tune the handling or route before building more streets.
 
-## 05 · Make the Game
+## 5. Make the Game
 
 Once the first mission works, tag it as a playable checkpoint. Expand in small batches. Add a second vehicle to test whether handling can vary without rewriting the controller. Add a second district to exercise streaming. Then ask the mission worker to create a route that crosses both districts.
 
@@ -128,7 +141,7 @@ Once the first mission works, tag it as a playable checkpoint. Expand in small b
 >
 > Preserve original assets. Ask before compressing textures or audio, reducing mesh detail, lowering simulation quality or removing content. Keep unrelated refactoring and dependency upgrades out of feature work.
 
-## 06 · Models and motion capture
+## 6. Models and motion capture
 
 Use Higgsfield for character references. In Blender, prepare the mesh and enable tools or add-ons for rigging, weight painting and volume preservation.
 
@@ -156,7 +169,7 @@ Use multiple markers per color. Place them over joint landmarks and along the to
 3. **Retarget** the tracked motion to the Blender rig. Have AI flag missing frames and smooth jitter. Check foot contact and hand placement in the engine.
 4. **Capture details** in separate close-ups. Record fingers against a plain background. For expressions, use small skin-safe markers and contrasting lipstick.
 
-## 07 · Sound Design
+## 7. Sound Design
 
 Build a reusable library of original recordings and synthesized sounds. Keep clean masters and label each take by source, action and microphone position.
 
@@ -167,7 +180,7 @@ Build a reusable library of original recordings and synthesized sounds. Keep cle
 
 **Example vehicle mix** — Tie engine pitch to RPM, transmission sounds to gear changes, tire noise to slip and wind to speed. Listen inside the cabin, beside the road and in a tunnel. If a gear change masks a mission cue, adjust that layer independently.
 
-## 09 · Optimize Aggressively
+## 8. Optimize Aggressively
 
 Once the game is feature-complete, give the agents a measurable target and a repeatable benchmark. Specify the graphics preset so every run uses the same settings.
 
@@ -194,9 +207,9 @@ Evaluate Vulkan or DirectX backends on the hardware you support. If you add RTX 
 
 ### Test one final time
 
-Run the full parallel suite from Step 08 against the optimized release candidate. Repeat the benchmark on minimum hardware and check each supported renderer. Then have a person play through the delivery from a fresh start and an older save. Check for changes in handling, timing, audio and visual quality. If a fix changes the build, rerun the affected tests before signing off.
+Run the full [parallel test suite](#test-everything-in-parallel) from Step 4 against the optimized release candidate. Repeat the benchmark on minimum hardware and check each supported renderer. Then have a person play through the delivery from a fresh start and an older save. Check for changes in handling, timing, audio and visual quality. If a fix changes the build, rerun the affected tests before signing off.
 
-## 10 · Package and Release
+## 9. Package and Release
 
 Automate the build so another developer can reproduce it from the same commit, tool versions and dependencies.
 
