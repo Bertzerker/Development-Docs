@@ -11,6 +11,7 @@
 - [3. Make the test repeatable](#3-make-the-test-repeatable)
 - [4. Give agents a narrow job](#4-give-agents-a-narrow-job)
   - [Codex, Claude and Antigravity](#codex-claude-and-antigravity)
+  - [Copy-ready start prompts](#copy-ready-start-prompts)
 - [5. Work through an example with Brink](#5-work-through-an-example-with-brink)
 - [Golden Rules](#golden-rules)
 
@@ -104,6 +105,107 @@ flowchart TD
 ```
 
 Merging a report preserves the observation. It does not settle the question. If the results disagree, keep both reports and have the lead explain what would resolve the disagreement.
+
+### Copy-ready start prompts
+
+Use these in your **local investigation repository**. Start Codex first. Once it reports the three paths, open each worker in its assigned folder and copy its entire prompt. Append the path, branch and base SHA that Codex reported for that worker. These examples use one local Git repository. If the tools have separate chats, paste each worker’s final message back into the original Codex chat. All three sessions can read committed files by SHA.
+
+#### Codex · Lead and worktree setup
+
+```text
+You are the investigation lead. Read AGENTS.md if present. Inspect
+git worktree list, git branch --list and git status --short --branch.
+Confirm the intended project and main baseline. Never switch, clean or
+stash another session's checkout. Leave active work untouched.
+
+Run the following from the repository root for a fresh setup. For each
+worktree, skip creation if already assigned to this team on the correct
+branch. If a branch exists but is unused, attach it without -b or a start
+point after checking its history. Stop on conflicting ownership, unrelated
+edits or a missing baseline. Do not reset branches or force any operation.
+
+git worktree add -b research/integration ../RE-lead main
+
+Work only in ../RE-lead from here. Verify the absolute root and branch.
+Write BRIEF.md with the Brink build, platform, mode, available references
+and the question: does saved FOV match the value applied after restart?
+Define the baseline, allowed inputs and evidence format. Keep predictions
+out of the brief. If build details are missing, ask before dispatch.
+Commit only the shared setup. From RE-lead, run:
+git worktree add -b research/analysis ../RE-analysis HEAD
+git worktree add -b research/verification ../RE-verify HEAD
+git worktree list
+
+Verify both workers start at the shared commit. Report absolute paths,
+branches and base SHA. Wait for both handoffs. Do not assume the other
+tools have started or that you can read their chats.
+
+If a worker reports no commit, resolve the blocker before merging.
+On receipt, verify each final SHA belongs to the assigned branch. Inspect
+git diff BASE...SHA and git show SHA:handoffs/NAME.md using actual values.
+Check ownership and evidence before merging each reviewed SHA separately
+into research/integration. Stop on conflicts and return fixes to the owner.
+Compare the prediction against the independent observation. If they
+disagree, preserve both reports and request one discriminating test.
+Write FINDINGS.md with build, evidence, uncertainty and next steps.
+A merged report alone does not confirm a claim.
+Report the result. Leave main and remote publishing to the maintainer.
+```
+
+#### Claude Code · Analysis
+
+```text
+You are the analysis worker. Codex owns setup and integration.
+Expected folder: RE-analysis/
+Expected branch: research/analysis
+Run git rev-parse --show-toplevel, git branch --show-current, git rev-parse
+HEAD and git status --short. Compare with the lead's assignment and base.
+If missing, mismatched or unexpectedly dirty, stop and tell Codex. Never
+switch branches or create a substitute checkout. Read AGENTS.md if present
+and BRIEF.md. Use separate local profiles and evidence folders.
+
+Read the agreed reference sources. Trace how the FOV setting is loaded,
+overridden and saved. Record source versions and file/line references.
+Predict what should happen after restarting Brink and name an observation
+that would disprove it. Distinguish reference behavior from verified Brink
+behavior. Do not read the verification report before committing.
+
+Write only handoffs/analysis.md. Include build ID, method, results,
+confidence, limitations and what remains untested. Keep raw captures,
+game files and private paths out of Git. Commit only this report.
+Run git rev-parse HEAD. Return this message with actual values:
+Codex | research/analysis | final SHA | handoffs/analysis.md |
+result | blockers | next action
+If blocked before committing, say "no commit". Do not merge or push.
+```
+
+#### Antigravity · Verification
+
+```text
+You are the verification worker. Codex owns setup and integration.
+Expected folder: RE-verify/
+Expected branch: research/verification
+Run git rev-parse --show-toplevel, git branch --show-current, git rev-parse
+HEAD and git status --short. Compare with the lead's assignment and base.
+If missing, mismatched or unexpectedly dirty, stop and tell Codex. Never
+switch branches or create a substitute checkout. Read AGENTS.md if present
+and BRIEF.md. Use separate local profiles and evidence folders.
+
+Use an isolated local profile and the agreed Brink build. Record the
+baseline FOV, change it using a supported control, exit normally and relaunch
+in the same mode. Compare the saved value with the observed value or a
+fixed-view capture. Record the inputs, restart steps and local evidence paths.
+Commit your observations before reading the analysis. If the build or an
+isolated profile is unavailable, report the missing prerequisite.
+
+Write only handoffs/verification.md. Include build ID, method, results,
+confidence, limitations and what remains untested. Keep raw captures,
+game files and private paths out of Git. Commit only this report.
+Run git rev-parse HEAD. Return this message with actual values:
+Codex | research/verification | final SHA | handoffs/verification.md |
+result | blockers | next action
+If blocked before committing, say "no commit". Do not merge or push.
+```
 
 ### Prompt for the lead agent
 
