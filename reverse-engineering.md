@@ -33,6 +33,16 @@ Reading Doom 3 source gives you a white-box view of Doom 3. Using that source al
 
 **Start with the cheapest decisive check.** If the exact source is available, a short source read may answer the question first. If you only need to know whether a behavior occurs, a controlled run may be sufficient. Bring in Ghidra or REA when you need to explain a discrepancy or identify an internal boundary.
 
+```mermaid
+flowchart LR
+    BB["Black-Box<br/>Inputs → Target Binary → Outputs & Saves"] --> HYP["Hypothesis & Cheapest<br/>Decisive Check"]
+    WB["White-Box Reference<br/>Closest Source · e.g. Doom 3 / ETQW"] --> HYP
+    HYP --> GAP{"Discrepancy or<br/>Internal Gap?"}
+    GAP -- "No" --> FIND["Verified Finding<br/>(Document Build & Scope)"]
+    GAP -- "Yes" --> GB["Gray-Box Inspection<br/>Config Diffs · Logs · Ghidra / REA"]
+    GB --> FIND
+```
+
 ## 3. Make the test repeatable
 
 1. **Identify the build.** Record the platform, executable version or hash and relevant settings. For source references, record the commit when you use them in a finding.
@@ -40,6 +50,15 @@ Reading Doom 3 source gives you a white-box view of Doom 3. Using that source al
 3. **Change one variable.** State what each plausible explanation predicts. Run the test and record any conditions that could affect the result.
 4. **Inspect the smallest relevant path.** Start from a setting name, call site or existing annotation. Follow a reader and writer when persistence is the question. Use function locations with an explicit address type and image base where applicable.
 5. **Record the finding.** Write down the claim, evidence, scope, confidence and one follow-up when uncertainty remains. Turn the observation into a repeatable check before using it as a requirement for a tool or adapter.
+
+```mermaid
+flowchart LR
+    S1["1. Identify Build<br/>Platform · Hash · Commit"] --> S2["2. Capture Baseline<br/>Clean Profile · Inputs · Output"]
+    S2 --> S3["3. Change 1 Variable<br/>Predict · Run Test"]
+    S3 --> S4["4. Smallest Path<br/>Setting · Reader · Writer"]
+    S4 --> S5["5. Record Finding<br/>Claim · Evidence · Confidence"]
+    S5 -. "Uncertainty remains" .-> S3
+```
 
 ## 4. Give agents a narrow job
 
@@ -54,6 +73,18 @@ Keep stable working rules in `AGENTS.md`. Put build-specific evidence in a findi
 One agent can fill all three roles. When work is delegated, the source comparison and baseline capture can proceed independently. Give each worker its own writable profile if both need to launch the game.
 
 **Model choice** — Use Sol to inventory artifacts, run bounded checks and write up verified findings. Use Astra when plausible explanations still compete after the first pass. Give Astra the current evidence and the exact disagreement to resolve. Switch models in the same chat while the question is current. For a new question, start from the findings note.
+
+```mermaid
+flowchart TB
+    MEM["Shared Memory<br/>AGENTS.md (Rules) + Findings Note (Evidence & Paths)"] --> LEAD["Lead Agent<br/>One Question · Scope · Reference Selection"]
+    LEAD --> ANA["Analysis Worker · Sol<br/>Source Comparison · Bounded Checks · Ghidra / REA"]
+    LEAD --> VER["Verification Worker · Own Writable Profile<br/>Repeat Run · Test Competing Explanation"]
+    ANA --> COMP{"Plausible Explanations<br/>Still Compete?"}
+    VER --> COMP
+    COMP -- "No" --> OUT["Update Findings Note<br/>with Verified Decision"]
+    COMP -- "Yes" --> ASTRA["Escalate to Astra<br/>Resolve Exact Disagreement from Current Evidence"]
+    ASTRA --> OUT
+```
 
 ### Prompt for the lead agent
 
@@ -72,6 +103,23 @@ Splash Damage described Brink as based on id Tech 4 and substantially overhauled
 | Gray-box | Compare local configuration artifacts before and after the change. If the stored and applied values disagree, use existing Ghidra or REA results to inspect the relevant Brink setting reference and its readers or writers. Check whether a later assignment explains the discrepancy. | Artifact diff, binary locations and the explanation supported by the evidence |
 
 For the Doom 3 pass, `Common.cpp` and `CVarSystem.cpp` provide starting points for configuration execution and variable handling. [Doom 3 startup code](https://github.com/id-Software/DOOM-3/blob/master/neo/framework/Common.cpp) · [Doom 3 console-variable code](https://github.com/id-Software/DOOM-3/blob/master/neo/framework/CVarSystem.cpp)
+
+```mermaid
+flowchart TD
+    Q["Question: Does ui_fov saved value equal startup applied value?"]
+    Q --> P1["Pass 1 · Black-Box<br/>Clean profile baseline → change FOV<br/>exit normally → relaunch → compare output"]
+    Q --> P2["Pass 2 · White-Box Reference<br/>Read Doom 3 Common.cpp & CVarSystem.cpp<br/>trace cfg exec, CLI & cvar writes → predict"]
+    Q --> P3["Pass 3 · Gray-Box<br/>Diff local config artifacts<br/>before and after change"]
+
+    P1 --> CHK{"Saved value ==<br/>applied value?"}
+    P2 --> CHK
+    P3 --> CHK
+
+    CHK -- "Disagree" --> RE["Inspect Brink ui_fov Readers & Writers<br/>in Ghidra / REA for Later Override"]
+    RE --> REP["Repeat Test from Same Baseline"]
+    CHK -- "Match" --> REP
+    REP --> DONE["Settings Inspector Output<br/>Label saved value · Report applied value<br/>only with separate runtime observation"]
+```
 
 **Definition of done** — Repeat the test from the same baseline. If the build stores a value you can identify, label that field as the **saved value** in the inspector. Report an **applied value** only when you have a separate observation that supports it. A match across the tested runs supports the result for that build, setting and mode.
 

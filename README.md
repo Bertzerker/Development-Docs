@@ -20,6 +20,32 @@
 - [9. Package and Release](#9-package-and-release)
 - [Golden Rules](#golden-rules)
 
+**Workflow at a glance**
+
+```mermaid
+flowchart LR
+    subgraph Prep["1–3 · Define & Setup"]
+        direction TB
+        D["1. Define Game<br/>GAME_DESIGN.md"] --> S["2. Make Sandbox<br/>ENGINE.md"]
+        S --> H["3. Agent Hierarchy<br/>AGENTS.md"]
+    end
+
+    subgraph Build["4–7 · Build & Test Loop"]
+        direction TB
+        V["4. Vertical Slice<br/>1st Playable Mission"] --> M["5. Expand in Batches<br/>6–7. Models, Mocap, Sound"]
+        M --> QA{"Parallel QA<br/>Checks Pass?"}
+        QA -- "Fix in worker branch" --> M
+    end
+
+    subgraph Ship["8–9 · Optimize & Ship"]
+        direction TB
+        O["8. Profile & Optimize<br/>Target Hardware"] --> R["9. Package & Release<br/>Tagged Build"]
+    end
+
+    H --> V
+    QA -- "Verified" --> O
+```
+
 ## 1. Define the game
 
 Write a short `GAME_DESIGN.md` that every agent can refer to. Answer five questions before assigning work.
@@ -43,6 +69,32 @@ Document units, coordinates, events, asset formats and save data in `ENGINE.md`.
 - Add debug commands to spawn objects, reset the scene and jump to a mission checkpoint.
 - Log inputs, events and errors. Let automated tests launch the same scene with a fixed starting state.
 
+```mermaid
+flowchart LR
+    subgraph Contract["Shared Contract · ENGINE.md"]
+        direction TB
+        IF["Shared Interfaces<br/>& Events"]
+        DBG["Debug Commands<br/>Spawn · Reset · Checkpoint"]
+        LOG["Structured Logs<br/>Inputs · Events · Errors"]
+    end
+
+    subgraph Sandbox["Isolated Worker Sandbox · e.g. Vehicles"]
+        direction TB
+        SCENE["Small Test Scene<br/>Test Track"]
+        MOD["Vehicle Module<br/>Steering · Braking · Damage"]
+        STANDIN["Simple Stand-Ins<br/>Flat Road · Mock Driver"]
+        ITER(["Edit → Hot Reload / Reset → Replay"])
+    end
+
+    IF --> MOD
+    STANDIN -. "Substitutes unfinished deps" .-> MOD
+    SCENE --> MOD
+    DBG --> SCENE
+    MOD --> LOG
+    MOD --> ITER
+    ITER --> SCENE
+```
+
 Try the sandbox yourself. Can you change the braking force, reset the car and repeat the same stop without loading the open world?
 
 ## GitHub in five minutes
@@ -59,6 +111,27 @@ Try the sandbox yourself. Can you change the braking force, reset the car and re
 | Rollback | Recover a working version when an integration breaks. |
 
 Keep `main` playable. Combine features on `development`, test them together, then merge into `main` and tag the build. Let AI handle routine commits, pulls and pushes in the background.
+
+```mermaid
+gitGraph
+    commit id: "init sandbox"
+    branch development
+    checkout development
+    commit id: "ENGINE.md interfaces"
+    branch vehicles
+    checkout vehicles
+    commit id: "steering + braking"
+    checkout development
+    branch characters
+    checkout characters
+    commit id: "enter/exit car"
+    checkout development
+    merge vehicles id: "merge vehicles"
+    merge characters id: "merge characters"
+    commit id: "slice QA pass"
+    checkout main
+    merge development id: "playable build" tag: "playable-01"
+```
 
 > **When things go wrong** — Save unfinished work on a rescue branch. Start a recovery branch from the last good tag. On shared branches, revert faulty commits to preserve history. Require approval before force-pushing or discarding work.
 
@@ -93,11 +166,55 @@ Each worker owns the logic for one part of the game. Give workers simple stand-i
 
 **How the pieces fit together** — When the player enters a car, the character system requests a seat. The vehicle system confirms it and emits a `DriverSeated` event. The camera, HUD and audio respond independently. The UI worker can simulate that event before the car is drivable.
 
+```mermaid
+sequenceDiagram
+    participant C as Characters
+    participant V as Vehicles
+    participant Bus as Shared Event Bus
+    participant Cam as Camera
+    participant UI as UI / HUD
+    participant Aud as Audio
+
+    C->>V: RequestSeat()
+    V-->>C: ConfirmSeat()
+    V->>Bus: Emit DriverSeated
+
+    par Independent Responses
+        Bus->>Cam: Switch to driving camera
+    and
+        Bus->>UI: Swap walk prompt for speedometer
+    and
+        Bus->>Aud: Enable cabin & engine mix
+    end
+
+    Note over Bus,UI: UI worker can simulate DriverSeated<br/>in isolation before Vehicles is drivable
+```
+
 ### Prompt for a worker
 
 > Read `GAME_DESIGN.md`, `ENGINE.md` and `AGENTS.md`. Implement [feature] on [branch] in [worktree]. Edit only [owned files]. Use [shared interface] and demonstrate [expected behavior] in [test scene]. Flag any required interface change to the lead. Write a handoff in `handoffs/[worker].md` with the commit ID, what changed, how to run it, test results and outstanding issues.
 
 The lead summarizes these files in `WORKERS.md`. Keep confirmed bugs in `BUGS.md` and record decisions worth preserving in `DECISIONS.md` so the next session can pick up where the last one ended.
+
+```mermaid
+flowchart TB
+    GD["GAME_DESIGN.md"] --> LEAD["Lead Agent<br/>Engine · Shared Events · Integration · Merges"]
+    LEAD --> SPEC["ENGINE.md & AGENTS.md<br/>Interfaces · Working Rules"]
+
+    subgraph WT["Parallel Worker Worktrees · Own Branch & Test Scene"]
+        direction LR
+        W1["Open World"]
+        W2["Vehicles"]
+        W3["Characters"]
+        W4["Weapons · NPCs · Missions · Audio · UI<br/>(One Worker per System)"]
+        QA["QA Agent<br/>(Own Save Folders)"]
+    end
+
+    SPEC --> WT
+    WT --> HO["handoffs/[worker].md<br/>Commit ID · Changes · Test Results"]
+    HO --> LEAD
+    LEAD --> MEM["Persistent Memory<br/>WORKERS.md · BUGS.md · DECISIONS.md"]
+```
 
 ## 4. Build a Vertical Slice
 
@@ -110,6 +227,19 @@ A vertical slice is a small, playable section that shows how the finished game s
 5. **Save and reload.** Confirm the car stays parked, the mission stays complete and the player cannot collect twice.
 
 Try breaking the sequence. Block the driver’s door, abandon the car halfway through or reload just before delivery. Ask QA to turn each failure into a repeatable test.
+
+```mermaid
+flowchart TB
+    subgraph Slice["Playable Vertical Slice · 1 Block, 1 Car, 1 Delivery"]
+        direction LR
+        S1["1. On Foot<br/>Find Parked Car"] --> S2["2. Get In<br/>DriverSeated Switch"]
+        S2 --> S3["3. Drive Route<br/>Corner & Traffic"]
+        S3 --> S4["4. Deliver<br/>Pay Once"]
+        S4 --> S5["5. Save & Reload<br/>Verify State"]
+    end
+
+    Slice -. "Failure modes · Block door · Abandon car · Reload mid-run" .-> QA["QA Regression Test<br/>Turn Every Failure into a Repeatable Check"]
+```
 
 ### Test Everything in Parallel
 
@@ -128,6 +258,30 @@ Start testing with the first playable slice and keep these checks running throug
 **Workers** run their own test scenes as they build. **The lead** merges one tested change at a time into `development` and reruns the mission after each merge. Mark every check as passed, failed or untested.
 
 **Make failures reproducible.** In `BUGS.md`, record the build ID, starting save, inputs, expected result and actual result. Attach relevant logs, screenshots or a short recording. Keep a test for each fixed bug so it stays fixed.
+
+```mermaid
+flowchart TB
+    W["Workers<br/>Pass Isolated Test Scenes"] --> L["Lead<br/>Merge 1 Change into development"]
+    L --> B["Shared Build + Separate QA Save Folders"]
+
+    subgraph QA["Parallel QA Checks"]
+        direction LR
+        Q1["Unit &<br/>Integration"]
+        Q2["Automated<br/>Gameplay"]
+        Q3["Physics &<br/>Collision"]
+        Q4["Visual<br/>Regression"]
+        Q5["Save &<br/>Load"]
+        Q6["Stress &<br/>Multiplayer"]
+    end
+
+    B --> QA
+    QA --> G{"All Checks<br/>Pass?"}
+    G -- "No" --> BUG["Record in BUGS.md<br/>Build ID · Save · Inputs · Logs"]
+    BUG --> FIX["Send Back to<br/>Responsible Worker"]
+    FIX --> W
+    G -- "Yes" --> PLAY["Human Playtest<br/>Feel · Camera · Pacing"]
+    PLAY --> TAG["Merge to main &<br/>Tag Playable Build"]
+```
 
 **Keep human playtesting in the loop.** Watch a first-time player navigate without hints. Ask where the controls felt awkward, whether the camera was comfortable and when the mission dragged. Use that feedback to refine the slice.
 
@@ -204,6 +358,18 @@ Once the game is feature-complete, give the agents a measurable target and a rep
 | Hitches on first use | Separate asset loading from shader compilation. Try preloading nearby assets or warming up shaders. |
 
 Change one thing at a time and replay the route. Compare timings, screenshots and gameplay against the baseline. Keep changes that improve the measured problem without breaking the agreed quality target.
+
+```mermaid
+flowchart TB
+    BASE["Target Baseline<br/>i5-8400 · GTX 1070 · 60 fps"] --> PROF["Profile Benchmark Route<br/>CPU · GPU · Memory · Shader Hitches"]
+    PROF --> BOT["Pick Top Bottleneck &<br/>Change One Thing"]
+    BOT --> CMP["Replay Same Route &<br/>Compare Against Baseline"]
+    CMP --> OK{"Improves Target Without<br/>Breaking Quality?"}
+    OK -- "Yes" --> KEEP["Keep Change & Retest"]
+    KEEP --> PROF
+    OK -- "No" --> REV["Revert Change"]
+    REV --> BOT
+```
 
 Evaluate Vulkan or DirectX backends on the hardware you support. If you add RTX effects, keep ray tracing optional and test the standard rendering path on the GTX 1070.
 
