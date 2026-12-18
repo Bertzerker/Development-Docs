@@ -10,6 +10,7 @@
 - [2. Choose a method](#2-choose-a-method)
 - [3. Make the test repeatable](#3-make-the-test-repeatable)
 - [4. Give agents a narrow job](#4-give-agents-a-narrow-job)
+  - [Codex, Claude and Antigravity](#codex-claude-and-antigravity)
 - [5. Work through an example with Brink](#5-work-through-an-example-with-brink)
 - [Golden Rules](#golden-rules)
 
@@ -79,17 +80,30 @@ One agent can fill all three roles. When work is delegated, the source compariso
 
 **Model choice** — Use Sol to inventory artifacts, run bounded checks and write up verified findings. Use Astra when plausible explanations still compete after the first pass. Give Astra the current evidence and the exact disagreement to resolve. Switch models in the same chat while the question is current. For a new question, start from the findings note.
 
+### Codex, Claude and Antigravity
+
+Start both worker branches from the same commit. Codex shares the build ID, inputs and question. Antigravity records its observations before reading Claude’s interpretation so the two reports remain independent.
+
 ```mermaid
-flowchart LR
-    MEM["Shared Memory<br/>AGENTS.md + Findings Note"] --> LEAD["Lead Agent<br/>1 Question · Scope"]
-    LEAD --> ANA["Analysis · Sol<br/>Source · Ghidra / REA"]
-    LEAD --> VER["Verification<br/>Own Writable Profile"]
-    ANA --> COMP{"Explanations<br/>Compete?"}
-    VER --> COMP
-    COMP -- "No" --> OUT["Update Findings<br/>& Decide"]
-    COMP -- "Yes" --> ASTRA["Astra<br/>Resolve Disagreement"]
-    ASTRA --> OUT
+flowchart TD
+    Lead["Codex · Lead<br/>RE-lead/ · research/integration<br/>Define the question and pin the build"]
+    Lead --> C["Claude Code · Analysis<br/>RE-analysis/ · research/analysis<br/>Compare sources and predict behavior"]
+    Lead --> A["Antigravity · Verification<br/>RE-verify/ · research/verification<br/>Replay inputs in a separate profile"]
+    C -->|analysis.md and commit ID| Review
+    A -->|verification.md and commit ID| Review
+    subgraph Integration["Codex · RE-lead/ · research/integration"]
+        Review["Check build IDs, inputs and evidence<br/>Merge each reviewed handoff separately"]
+        Review --> Match{"Does the observed behavior<br/>support the prediction?"}
+        Match -->|Yes| Record["Record the finding, evidence and confidence"]
+        Match -->|No or unclear| Check["Log the discrepancy and choose<br/>one test that separates the explanations"]
+    end
+    Check -.->|Revise prediction| C
+    Check -.->|Repeat independently| A
+    Check -->|No decisive test available| Open["Keep the question open<br/>Document the missing evidence"]
+    Record --> Publish["Merge reviewed findings into main"]
 ```
+
+Merging a report preserves the observation. It does not settle the question. If the results disagree, keep both reports and have the lead explain what would resolve the disagreement.
 
 ### Prompt for the lead agent
 
