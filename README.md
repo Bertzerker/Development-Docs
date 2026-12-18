@@ -197,23 +197,20 @@ sequenceDiagram
 The lead summarizes these files in `WORKERS.md`. Keep confirmed bugs in `BUGS.md` and record decisions worth preserving in `DECISIONS.md` so the next session can pick up where the last one ended.
 
 ```mermaid
-flowchart TB
-    GD["GAME_DESIGN.md"] --> LEAD["Lead Agent<br/>Engine · Shared Events · Integration · Merges"]
-    LEAD --> SPEC["ENGINE.md & AGENTS.md<br/>Interfaces · Working Rules"]
+flowchart LR
+    GD["GAME_DESIGN.md"] --> LEAD["Lead Agent<br/>Engine · Integration · Merges"]
+    LEAD --> SPEC["ENGINE.md & AGENTS.md<br/>Interfaces · Rules"]
 
-    subgraph WT["Parallel Worker Worktrees · Own Branch & Test Scene"]
-        direction LR
-        W1["Open World"]
-        W2["Vehicles"]
-        W3["Characters"]
-        W4["Weapons · NPCs · Missions · Audio · UI<br/>(One Worker per System)"]
-        QA["QA Agent<br/>(Own Save Folders)"]
+    subgraph WT["Parallel Worktrees · Own Branch & Test Scene"]
+        direction TB
+        W1["Feature Workers (1 system each)<br/>World · Vehicles · Characters · Weapons<br/>NPCs · Missions · Audio · UI"]
+        QA["QA Agent (Own Save Folders)"]
     end
 
     SPEC --> WT
-    WT --> HO["handoffs/[worker].md<br/>Commit ID · Changes · Test Results"]
-    HO --> LEAD
-    LEAD --> MEM["Persistent Memory<br/>WORKERS.md · BUGS.md · DECISIONS.md"]
+    WT --> HO["handoffs/[worker].md<br/>Commit · Changes · Tests"]
+    HO -. "Review & merge" .-> LEAD
+    LEAD --> MEM["Project Memory<br/>WORKERS.md · BUGS.md · DECISIONS.md"]
 ```
 
 ## 4. Build a Vertical Slice
@@ -260,27 +257,22 @@ Start testing with the first playable slice and keep these checks running throug
 **Make failures reproducible.** In `BUGS.md`, record the build ID, starting save, inputs, expected result and actual result. Attach relevant logs, screenshots or a short recording. Keep a test for each fixed bug so it stays fixed.
 
 ```mermaid
-flowchart TB
-    W["Workers<br/>Pass Isolated Test Scenes"] --> L["Lead<br/>Merge 1 Change into development"]
-    L --> B["Shared Build + Separate QA Save Folders"]
+flowchart LR
+    W["Workers<br/>Test Scenes Pass"] --> L["Lead<br/>Merge 1 Change<br/>into development"]
+    L --> B["Shared Build +<br/>Separate QA Saves"]
 
-    subgraph QA["Parallel QA Checks"]
-        direction LR
-        Q1["Unit &<br/>Integration"]
-        Q2["Automated<br/>Gameplay"]
-        Q3["Physics &<br/>Collision"]
-        Q4["Visual<br/>Regression"]
-        Q5["Save &<br/>Load"]
-        Q6["Stress &<br/>Multiplayer"]
+    subgraph QA["Parallel QA Suite"]
+        direction TB
+        Q1["Unit · Gameplay · Physics"]
+        Q2["Visual · Save/Load · Stress"]
+        Q3["Multiplayer (if supported)"]
     end
 
     B --> QA
-    QA --> G{"All Checks<br/>Pass?"}
-    G -- "No" --> BUG["Record in BUGS.md<br/>Build ID · Save · Inputs · Logs"]
-    BUG --> FIX["Send Back to<br/>Responsible Worker"]
-    FIX --> W
-    G -- "Yes" --> PLAY["Human Playtest<br/>Feel · Camera · Pacing"]
-    PLAY --> TAG["Merge to main &<br/>Tag Playable Build"]
+    QA --> G{"All Pass?"}
+    G -- "No" --> BUG["BUGS.md →<br/>Worker Fix"]
+    BUG -.-> W
+    G -- "Yes" --> PLAY["Human Playtest →<br/>Merge main & Tag"]
 ```
 
 **Keep human playtesting in the loop.** Watch a first-time player navigate without hints. Ask where the controls felt awkward, whether the camera was comfortable and when the mission dragged. Use that feedback to refine the slice.
@@ -360,15 +352,15 @@ Once the game is feature-complete, give the agents a measurable target and a rep
 Change one thing at a time and replay the route. Compare timings, screenshots and gameplay against the baseline. Keep changes that improve the measured problem without breaking the agreed quality target.
 
 ```mermaid
-flowchart TB
-    BASE["Target Baseline<br/>i5-8400 · GTX 1070 · 60 fps"] --> PROF["Profile Benchmark Route<br/>CPU · GPU · Memory · Shader Hitches"]
-    PROF --> BOT["Pick Top Bottleneck &<br/>Change One Thing"]
-    BOT --> CMP["Replay Same Route &<br/>Compare Against Baseline"]
-    CMP --> OK{"Improves Target Without<br/>Breaking Quality?"}
-    OK -- "Yes" --> KEEP["Keep Change & Retest"]
-    KEEP --> PROF
-    OK -- "No" --> REV["Revert Change"]
-    REV --> BOT
+flowchart LR
+    BASE["Baseline<br/>i5-8400 · GTX 1070<br/>60 fps (16.7 ms)"] --> PROF["Profile Route<br/>CPU · GPU · Mem · Shaders"]
+    PROF --> CHG["Pick Top Bottleneck<br/>Change 1 Variable"]
+    CHG --> CMP["Replay & Compare<br/>Against Baseline"]
+    CMP --> OK{"Faster &<br/>Quality OK?"}
+    OK -- "Yes" --> KEEP["Keep Change"]
+    KEEP -.-> PROF
+    OK -- "No" --> REV["Revert"]
+    REV -.-> CHG
 ```
 
 Evaluate Vulkan or DirectX backends on the hardware you support. If you add RTX effects, keep ray tracing optional and test the standard rendering path on the GTX 1070.

@@ -75,14 +75,14 @@ One agent can fill all three roles. When work is delegated, the source compariso
 **Model choice** — Use Sol to inventory artifacts, run bounded checks and write up verified findings. Use Astra when plausible explanations still compete after the first pass. Give Astra the current evidence and the exact disagreement to resolve. Switch models in the same chat while the question is current. For a new question, start from the findings note.
 
 ```mermaid
-flowchart TB
-    MEM["Shared Memory<br/>AGENTS.md (Rules) + Findings Note (Evidence & Paths)"] --> LEAD["Lead Agent<br/>One Question · Scope · Reference Selection"]
-    LEAD --> ANA["Analysis Worker · Sol<br/>Source Comparison · Bounded Checks · Ghidra / REA"]
-    LEAD --> VER["Verification Worker · Own Writable Profile<br/>Repeat Run · Test Competing Explanation"]
-    ANA --> COMP{"Plausible Explanations<br/>Still Compete?"}
+flowchart LR
+    MEM["Shared Memory<br/>AGENTS.md + Findings Note"] --> LEAD["Lead Agent<br/>1 Question · Scope"]
+    LEAD --> ANA["Analysis · Sol<br/>Source · Ghidra / REA"]
+    LEAD --> VER["Verification<br/>Own Writable Profile"]
+    ANA --> COMP{"Explanations<br/>Compete?"}
     VER --> COMP
-    COMP -- "No" --> OUT["Update Findings Note<br/>with Verified Decision"]
-    COMP -- "Yes" --> ASTRA["Escalate to Astra<br/>Resolve Exact Disagreement from Current Evidence"]
+    COMP -- "No" --> OUT["Update Findings<br/>& Decide"]
+    COMP -- "Yes" --> ASTRA["Astra<br/>Resolve Disagreement"]
     ASTRA --> OUT
 ```
 
@@ -105,20 +105,19 @@ Splash Damage described Brink as based on id Tech 4 and substantially overhauled
 For the Doom 3 pass, `Common.cpp` and `CVarSystem.cpp` provide starting points for configuration execution and variable handling. [Doom 3 startup code](https://github.com/id-Software/DOOM-3/blob/master/neo/framework/Common.cpp) · [Doom 3 console-variable code](https://github.com/id-Software/DOOM-3/blob/master/neo/framework/CVarSystem.cpp)
 
 ```mermaid
-flowchart TD
-    Q["Question: Does ui_fov saved value equal startup applied value?"]
-    Q --> P1["Pass 1 · Black-Box<br/>Clean profile baseline → change FOV<br/>exit normally → relaunch → compare output"]
-    Q --> P2["Pass 2 · White-Box Reference<br/>Read Doom 3 Common.cpp & CVarSystem.cpp<br/>trace cfg exec, CLI & cvar writes → predict"]
-    Q --> P3["Pass 3 · Gray-Box<br/>Diff local config artifacts<br/>before and after change"]
+flowchart LR
+    Q["ui_fov Question<br/>Saved == Applied?"] --> P1["1. Black-Box<br/>Baseline → change FOV<br/>exit → relaunch"]
+    Q --> P2["2. White-Box Ref<br/>Doom 3 Common.cpp<br/>& CVarSystem.cpp"]
+    Q --> P3["3. Gray-Box<br/>Diff local config<br/>artifacts"]
 
-    P1 --> CHK{"Saved value ==<br/>applied value?"}
+    P1 --> CHK{"Values<br/>Match?"}
     P2 --> CHK
     P3 --> CHK
 
-    CHK -- "Disagree" --> RE["Inspect Brink ui_fov Readers & Writers<br/>in Ghidra / REA for Later Override"]
-    RE --> REP["Repeat Test from Same Baseline"]
+    CHK -- "Disagree" --> RE["Ghidra / REA<br/>Inspect ui_fov<br/>readers & writers"]
+    RE --> REP["Repeat from<br/>Same Baseline"]
     CHK -- "Match" --> REP
-    REP --> DONE["Settings Inspector Output<br/>Label saved value · Report applied value<br/>only with separate runtime observation"]
+    REP --> DONE["Inspector Output<br/>Label saved value ·<br/>prove applied separately"]
 ```
 
 **Definition of done** — Repeat the test from the same baseline. If the build stores a value you can identify, label that field as the **saved value** in the inspector. Report an **applied value** only when you have a separate observation that supports it. A match across the tested runs supports the result for that build, setting and mode.
