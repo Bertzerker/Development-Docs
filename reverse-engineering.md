@@ -62,6 +62,11 @@ flowchart LR
 
 ## 4. Give agents a narrow job
 
+> [!IMPORTANT]
+> **Give every writing agent its own Git worktree and branch, including the lead.** Verify the folder and branch before editing. Keep writable game profiles, analysis databases and captures separate too. [See the Codex, Claude and Antigravity setup](README.md#codex-claude-and-antigravity).
+
+For example, Codex owns the question and final findings. Claude records its comparison in `handoffs/analysis.md`. Antigravity independently repeats the test and commits `handoffs/verification.md`. Both report the build and commit IDs to Codex. Only the lead combines their evidence in the shared findings note.
+
 Keep stable working rules in `AGENTS.md`. Put build-specific evidence in a findings note. Keep the chat focused on the current question and include artifact paths so a fresh chat can recover the details without rereading a full decompile.
 
 | Role | Owns | Handoff |

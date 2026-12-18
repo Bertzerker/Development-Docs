@@ -3,6 +3,9 @@
 
 > Build one playable scene. Give each agent a way to test its work in isolation. Bring the pieces together while changes are still small.
 
+> [!IMPORTANT]
+> **One writing agent, one Git worktree, one branch.** This includes the lead and any QA agent that writes files. Open each session in its assigned folder. Two agents in the same folder can overwrite each other before either makes a commit. [See the three-agent setup](#codex-claude-and-antigravity).
+
 **Companion guide** — [AI-assisted reverse engineering](reverse-engineering.md) covers how to investigate an existing game with repeatable tests, source references and focused agent tasks.
 
 ## Table of Contents
@@ -11,6 +14,7 @@
 - [2. Make a sandbox](#2-make-a-sandbox)
 - [GitHub in five minutes](#github-in-five-minutes)
 - [3. Establish an Agent Hierarchy](#3-establish-an-agent-hierarchy)
+  - [Codex, Claude and Antigravity](#codex-claude-and-antigravity)
 - [4. Build a Vertical Slice](#4-build-a-vertical-slice)
   - [Test Everything in Parallel](#test-everything-in-parallel)
 - [5. Make the Game](#5-make-the-game)
@@ -141,8 +145,50 @@ Use Git LFS for large binary assets. Back up originals separately. Exclude cache
 
 Start with one **lead agent**. Give it the game design, the current project and your first playable milestone. Ask it to identify what the engine must provide before workers can build features independently.
 
+### Codex, Claude and Antigravity
+
+For the delivery mission, split the work at the car door. Claude handles the character approaching the door. Antigravity handles the car accepting a driver. Codex defines the shared event and tests both halves together. You can swap tools between roles. Give every additional writing session its own row, even when two sessions use the same model.
+
+| Session | Open this folder | Branch | Owns |
+| --- | --- | --- | --- |
+| Codex · Lead | `Game-lead/` | `development` | Shared events, integration scene, `WORKERS.md` and merges |
+| Claude Code · Characters | `Game-characters/` | `feature/characters` | `characters/`, entry animation and character tests |
+| Antigravity · Vehicles | `Game-vehicles/` | `feature/vehicles` | `vehicles/`, seat occupancy and vehicle tests |
+
+**If Antigravity is already running**, keep it in its current folder. Ask it to report its branch, completed tasks, commit IDs and pending edits. Run `git worktree list` and check `git status --short --branch` in that folder. Never switch its branch, stash its changes or reset its files from another session. Start the lead in a separate folder from a known good commit. A new worktree sees committed history only. Let Antigravity finish and commit its work before integrating it. If it occupies `development`, use a fresh integration branch for the lead.
+
+#### Set up a new team
+
+From a clean `Game/` checkout on `main`, the coordinator runs the following once. This example assumes the three branch names and sibling folders are unused. If a branch already exists and is free, use `git worktree add ../Game-lead development` to check it out. If a folder is already assigned, leave it with its owner.
+
+```bash
+git worktree list
+git worktree add -b development ../Game-lead main
+```
+
+Open **only** `Game-lead/` in Codex. Have it commit the rules, test scene and event contract on `development`. For example, the car emits `DriverSeated(driverId, vehicleId)` once after accepting a seat request. From `Game-lead/`, create both worker branches from that same commit.
+
+```bash
+git worktree add -b feature/characters ../Game-characters development
+git worktree add -b feature/vehicles ../Game-vehicles development
+git worktree list
+```
+
+Open the matching folder in each tool. Paste this check into **every** session before granting it a task. Fill in the expected values from the assignment table.
+
+> Run `git rev-parse --show-toplevel`, `git branch --show-current` and `git status --short`. Report the results. Stop before editing if the folder or branch differs from [folder] and [branch], or if you find unexplained edits. Read `AGENTS.md` and `ENGINE.md` explicitly. Edit only [owned paths] and your own handoff. Keep builds, caches and test saves separate. Never change another session’s checkout.
+
+#### Bring the two halves together
+
+1. **Agree on the contract.** Claude tests the animation with a simulated seat response. Antigravity tests an empty seat and an occupied seat with a dummy driver. Only Codex edits the shared scene and event definition. Give binary assets such as a Blender file a single owner too.
+2. **Hand off a commit.** Each worker commits its implementation, then commits a short note such as `handoffs/vehicles.md` with the implementation SHA, test command, result and open issues. Send the branch and final commit ID to the lead. Separate chats do not automatically share updates. On another machine, push the branch and have the lead fetch it.
+3. **Review one change at a time.** Codex reads each committed note with `git show feature/vehicles:handoffs/vehicles.md` or the equivalent character path. Review the diff, merge the reviewed commit into `development` and run the relevant tests before taking the next change. Worktrees isolate edits, but overlapping changes can still conflict at merge time.
+4. **Play the handoff.** Enter the car twice. The first request should trigger one animation and one HUD switch. The second should leave the occupied seat unchanged. If both events fire twice, the lead records the failure and assigns the fix to the owner. Promote the tested result to `main` only after the mission passes.
+
 ### Prompt for the lead agent
 
+> Verify your dedicated lead worktree and branch first. List active worktrees and record each assignment, base commit and owned paths in `WORKERS.md`. Reserve a separate worktree and branch for each writer before starting it.
+>
 > Read `GAME_DESIGN.md` and inspect the project. Build the smallest sandbox that supports our first mission. Document the shared interfaces in `ENGINE.md` and the working rules in `AGENTS.md`. Write a separate, ready-to-use prompt for each worker. Include its branch, worktree, files, dependencies, test scene and definition of done.
 >
 > Keep your own coding focused on the engine, integration and fixes where systems meet. Review worker handoffs, merge tested changes and update `WORKERS.md`. Send feature-specific bugs back to the worker responsible.
@@ -192,7 +238,7 @@ sequenceDiagram
 
 ### Prompt for a worker
 
-> Read `GAME_DESIGN.md`, `ENGINE.md` and `AGENTS.md`. Implement [feature] on [branch] in [worktree]. Edit only [owned files]. Use [shared interface] and demonstrate [expected behavior] in [test scene]. Flag any required interface change to the lead. Write a handoff in `handoffs/[worker].md` with the commit ID, what changed, how to run it, test results and outstanding issues.
+> Verify your assigned worktree and branch before editing. Stop if either is wrong. Read `GAME_DESIGN.md`, `ENGINE.md` and `AGENTS.md`. Implement [feature] on [branch] in [worktree]. Edit only [owned files]. Use [shared interface] and demonstrate [expected behavior] in [test scene]. Flag any required interface change to the lead. Write a handoff in `handoffs/[worker].md` with the commit ID, what changed, how to run it, test results and outstanding issues.
 
 The lead summarizes these files in `WORKERS.md`. Keep confirmed bugs in `BUGS.md` and record decisions worth preserving in `DECISIONS.md` so the next session can pick up where the last one ended.
 
@@ -387,7 +433,7 @@ Ship the package you tested. Keep the build ID visible so players can tell you w
 
 ## Golden Rules
 
-1. **One architecture, many independent agents.** Give each worker clear ownership.
+1. **One worktree and branch per writing agent, including the lead.** Verify the folder, branch and file ownership before editing.
 2. **Define interfaces before distributing work.** Agree on how systems communicate.
 3. **Build small, test independently, integrate frequently.** Keep one mission playable throughout development.
 4. **Use files as persistent agent memory.** Record decisions, handoffs and known bugs.
