@@ -1,0 +1,85 @@
+# AI-Assisted Reverse Engineering
+
+**A practical primer for investigating games with AI agents**
+
+> Pick one behavior you can reproduce. Capture a baseline, read the closest available source, then inspect the target where the evidence leaves a gap.
+
+## Table of Contents
+
+- [1. Define the question](#1-define-the-question)
+- [2. Choose a method](#2-choose-a-method)
+- [3. Make the test repeatable](#3-make-the-test-repeatable)
+- [4. Give agents a narrow job](#4-give-agents-a-narrow-job)
+- [5. Work through an example with Brink](#5-work-through-an-example-with-brink)
+- [Golden Rules](#golden-rules)
+
+## 1. Define the question
+
+Write down the target build, the behavior or interface you care about and the decision the answer will support. A settings inspector needs to know where a value comes from and how it persists. A source port starts with existing source to adapt. A runtime compatibility layer also needs to account for how existing code calls into it, including calling conventions, data layout and ownership where they matter.
+
+**Example first milestone** — Explain what happens to one documented setting across a change, a normal exit and a restart. Record enough evidence for someone else to repeat the test.
+
+## 2. Choose a method
+
+The terms describe how much you can see of **the system you are investigating**. You can use all three methods in one project.
+
+| Method | What you use | What it can tell you |
+| --- | --- | --- |
+| **Black-box** | Inputs, settings, visible behavior and normal outputs | Whether a changed value survives restart under the tested conditions |
+| **White-box** | Source code for the implementation under study | Which code handles startup or writes a configuration file in that implementation |
+| **Gray-box (grey-box)** | External behavior plus partial visibility through artifacts such as logs, symbols, a debugger or decompiler | Which likely path explains a target behavior and where the evidence still has gaps |
+
+Reading Doom 3 source gives you a white-box view of Doom 3. Using that source alongside observations from Brink gives you hypotheses to test against Brink. A Ghidra listing offers a view into the target binary, with inferred names and types that carry varying levels of confidence.
+
+**Start with the cheapest decisive check.** If the exact source is available, a short source read may answer the question first. If you only need to know whether a behavior occurs, a controlled run may be sufficient. Bring in Ghidra or REA when you need to explain a discrepancy or identify an internal boundary.
+
+## 3. Make the test repeatable
+
+1. **Identify the build.** Record the platform, executable version or hash and relevant settings. For source references, record the commit when you use them in a finding.
+2. **Capture a baseline.** Start from a known profile or copy. Record the input, starting state and observable output. Keep the artifacts needed to repeat the comparison.
+3. **Change one variable.** State what each plausible explanation predicts. Run the test and record any conditions that could affect the result.
+4. **Inspect the smallest relevant path.** Start from a setting name, call site or existing annotation. Follow a reader and writer when persistence is the question. Use function locations with an explicit address type and image base where applicable.
+5. **Record the finding.** Write down the claim, evidence, scope, confidence and one follow-up when uncertainty remains. Turn the observation into a repeatable check before using it as a requirement for a tool or adapter.
+
+## 4. Give agents a narrow job
+
+Keep stable working rules in `AGENTS.md`. Put build-specific evidence in a findings note. Keep the chat focused on the current question and include artifact paths so a fresh chat can recover the details without rereading a full decompile.
+
+| Role | Owns | Handoff |
+| --- | --- | --- |
+| Lead | Scope, reference selection and decisions about which differences matter | The next question and what would answer it |
+| Analysis | One target behavior or source comparison | A claim with build, locations and confidence |
+| Verification | A repeat run or a test of a competing explanation | Inputs, observed output and differences |
+
+One agent can fill all three roles. When work is delegated, the source comparison and baseline capture can proceed independently. Give each worker its own writable profile if both need to launch the game.
+
+**Model choice** — Use Sol to inventory artifacts, run bounded checks and write up verified findings. Use Astra when plausible explanations still compete after the first pass. Give Astra the current evidence and the exact disagreement to resolve. Switch models in the same chat while the question is current. For a new question, start from the findings note.
+
+### Prompt for the lead agent
+
+> Read the applicable `AGENTS.md` and existing findings. Investigate [one question] for [build and platform] so we can decide [project decision]. Use [local artifacts] and [reference sources]. State what observation would distinguish the plausible explanations, then run the smallest available check. Inspect the relevant Ghidra or REA output if the check leaves an ambiguity that affects the decision. Record the build, inputs, observations, source or binary locations and confidence. Close with the decision the evidence supports or the exact check still needed.
+
+## 5. Work through an example with Brink
+
+Splash Damage described Brink as based on id Tech 4 and substantially overhauled. For a settings investigation, start with the Doom 3 GPL source for the engine-side reference. Consult the *Enemy Territory: Quake Wars* 1.5 SDK for related Splash Damage code when it covers the subsystem. A shared developer or engine family gives you places to look. Confirm each claimed match against the Brink build. [Splash Damage developer interview](https://www.gamedeveloper.com/business/thinking-brink-splash-damage-s-console-evolution) · [Doom 3 source release](https://github.com/id-Software/DOOM-3) · [ETQW SDK announcement](https://www.splashdamage.com/news/etqw-1-5-software-development-kit-available/)
+
+**Question** — Can a local Brink settings inspector report the saved field-of-view value, or does it need to distinguish a saved value from the value applied at startup? Splash Damage’s PC changelog mentions `ui_fov` as a starting point for the investigation. The steps below are a test plan for one build. [Brink PC update changelog](https://www.splashdamage.com/news/brink-pc-update-released/)
+
+| Pass | What the agent does | What to keep |
+| --- | --- | --- |
+| Black-box | In a local profile, capture the baseline. Change the FOV through a supported control for that build, exit normally and relaunch in the same mode. Compare the exposed value or a fixed-view capture with the baseline. | Build ID, setting and values tested, restart procedure and observed result |
+| White-box reference | Read Doom 3’s startup and console-variable code. Identify where configuration runs, how command-line settings are applied and how variables are written. | Source locations and a prediction to check in Brink |
+| Gray-box | Compare local configuration artifacts before and after the change. If the stored and applied values disagree, use existing Ghidra or REA results to inspect the relevant Brink setting reference and its readers or writers. Check whether a later assignment explains the discrepancy. | Artifact diff, binary locations and the explanation supported by the evidence |
+
+For the Doom 3 pass, `Common.cpp` and `CVarSystem.cpp` provide starting points for configuration execution and variable handling. [Doom 3 startup code](https://github.com/id-Software/DOOM-3/blob/master/neo/framework/Common.cpp) · [Doom 3 console-variable code](https://github.com/id-Software/DOOM-3/blob/master/neo/framework/CVarSystem.cpp)
+
+**Definition of done** — Repeat the test from the same baseline. If the build stores a value you can identify, label that field as the **saved value** in the inspector. Report an **applied value** only when you have a separate observation that supports it. A match across the tested runs supports the result for that build, setting and mode.
+
+## Golden Rules
+
+1. **One question per investigation.** Write down the decision it will inform.
+2. **Save the evidence once.** Keep build IDs, artifact paths and reproducible steps with the finding.
+3. **Treat related source as a reference.** Verify the behavior at the target boundary.
+4. **Expand when a discrepancy matters.** Stop once the evidence supports the decision.
+
+[Back to AI Game Development](README.md)

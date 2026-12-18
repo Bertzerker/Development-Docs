@@ -3,6 +3,8 @@
 
 > Build one playable scene. Give each agent a way to test its work in isolation. Bring the pieces together while changes are still small.
 
+**Companion guide** — [AI-assisted reverse engineering](reverse-engineering.md) covers how to investigate an existing game with repeatable tests, source references and focused agent tasks.
+
 ## Table of Contents
 
 - [1. Define the game](#1-define-the-game)
