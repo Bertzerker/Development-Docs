@@ -155,6 +155,30 @@ For the delivery mission, split the work at the car door. Claude handles the cha
 | Claude Code · Characters | `Game-characters/` | `feature/characters` | `characters/`, entry animation and character tests |
 | Antigravity · Vehicles | `Game-vehicles/` | `feature/vehicles` | `vehicles/`, seat occupancy and vehicle tests |
 
+**Parallel development, one integration branch**
+
+```mermaid
+flowchart TD
+    Lead["Codex · Lead<br/>Game-lead/ · development<br/>Commit the shared event and tests"]
+    Lead -->|Same base commit| C
+    Lead -->|Same base commit| A
+    C["Claude Code · Characters<br/>Game-characters/ · feature/characters<br/>Test the entry animation"]
+    A["Antigravity · Vehicles<br/>Game-vehicles/ · feature/vehicles<br/>Test seat occupancy"]
+    C -->|Commit ID and test report| R
+    A -->|Commit ID and test report| R
+    subgraph Integration["Codex · Game-lead/ · development"]
+        R["Review both handoffs and diffs"]
+        R --> M1["Merge characters and run character tests"]
+        M1 --> M2["Merge vehicles and run vehicle tests"]
+        M2 --> Q{"Delivery mission passes?"}
+    end
+    Q -->|Yes| Main["Promote tested build to main"]
+    Q -->|No| Fix["Assign the failure to its owner"]
+    Fix -.->|Revised commit and tests| R
+```
+
+Only Codex merges into `development`. Stop at the first failed check. The responsible agent fixes the issue in its own worktree. Codex reviews the new commit and resumes at the failed step.
+
 **If Antigravity is already running**, keep it in its current folder. Ask it to report its branch, completed tasks, commit IDs and pending edits. Run `git worktree list` and check `git status --short --branch` in that folder. Never switch its branch, stash its changes or reset its files from another session. Start the lead in a separate folder from a known good commit. A new worktree sees committed history only. Let Antigravity finish and commit its work before integrating it. If it occupies `development`, use a fresh integration branch for the lead.
 
 #### Set up a new team
