@@ -25,7 +25,7 @@
 - [8. Sound Design](#8-sound-design)
 - [9. Optimize Aggressively](#9-optimize-aggressively)
 - [10. Package and Release](#10-package-and-release)
-- [11. Optional Agent Tooling Stack (`pstack`, `mstack`, `headroom`, `gstack`, `astack`)](#11-optional-agent-tooling-stack-pstack-mstack-headroom-gstack-astack)
+- [11. Optional Agent Tooling Stack](#11-optional-agent-tooling-stack)
 - [Golden Rules](#golden-rules)
 - [Sources & References](#sources--references)
 
@@ -595,25 +595,35 @@ Ship the package you tested. Keep the build ID visible so players can tell you w
 
 ---
 
-## 11. Optional Agent Tooling Stack (`pstack`, `mstack`, `headroom`, `gstack`, `astack`)
+## 11. Optional Agent Tooling Stack
 
-Once your team grows beyond small handoffs, these five upstream repositories solve recurring agent friction: unverified edits, missing cross-system lookups, bloated engine/build logs, lost session context, and risky merges. Treat them as **curated reference sources**—mirror, diff, triage, and PR rather than blindly overwriting your live rules.
+Once your team grows beyond small handoffs, these upstream repositories solve recurring agent friction: unverified edits, missing cross-system lookups, bloated engine/build logs, broken dependents on refactors, duplicated code, lost session context, and risky merges. Treat them as **curated reference sources**—mirror, diff, triage, and PR rather than blindly overwriting your live rules.
 
-| Repo | Role in Greenfield Game Dev | High-Value Patterns / Commands | Boundary / Caveat |
-| --- | --- | --- | --- |
-| **[`pstack`](https://github.com/cursor/plugins/tree/main/pstack)** | Engineering playbooks, automated game verification, and root-cause lesson encoding | `/poteto-mode`, `/how`, `/why`, `/recall`, `/correct`, `/create-verification-skill` (`verify-<game>`), `/create-formal-verification-skill` (save formats, state machines, netcode) | Lives under `pstack/` in `cursor/plugins` (`main`). Sparse-checkout `pstack` only when mirroring. |
-| **[`gstack`](https://github.com/garrytan/gstack)** | Safety guards, lean session checkpoints, and merge-queue verification | `/guard` (`/careful` + `/freeze`), `/context-save`, `/context-restore`, `/sync-gbrain`, `/review`, `/ship`, `gstack-ship-queue` / `merge-queue`, `gstack-upgrade` | Moves quickly and renames commands. `/pair-agent` is for browser/remote-agent pairing QA, **not** git worktree merging. |
-| **[`headroom`](https://github.com/headroomlabs-ai/headroom)** | Local-first, **reversible** context compression (CCR) for engine logs, shader dumps, test traces, and diffs | `headroom proxy --port 8787`, `headroom wrap claude --memory`, `headroom_retrieve`, `SmartCrusher`, `LogCompressor`, `DiffCompressor`, `SearchCompressor` | Always call `headroom_retrieve` before diagnosing subtle errors, editing shaders/binary formats, or approving diffs. Keep CCR cache out of git. |
-| **[`mstack`](https://github.com/markustripp/mstack)** | Optional local Knowledge MCP server (`rmcp` + embedded Turso/SQLite) for large games | `services/template`, `skills/mstack-sync`, custom tools mapping scenes, events, asset tags, dialogue/lore, and `ENGINE.md` contracts | Provides the Rust/MCP backend template; you define project-specific query tools. Skip for small games where grep + `ENGINE.md` suffice. |
-| **[`astack`](https://github.com/astack-tech/astack)** | Optional **offline** batch pipeline for asset/dialogue/spec preprocessing | `@astack-tech/core@beta`, `@astack-tech/components@beta`, `Component`, `Pipeline`, `Port.I()` / `Port.O()` | Default branch is **`master`** (not `main`). Public beta—pin versions and keep offline outside the coding agent loop. |
+### Core stack & recommended additions
+
+| Repo | Recommendation & License | Role in Greenfield Game Dev | High-Value Patterns / Commands | Boundary / Caveat |
+| --- | --- | --- | --- | --- |
+| **[`pstack`](https://github.com/cursor/plugins/tree/main/pstack)** | Core | Engineering playbooks, automated game verification, and root-cause lesson encoding | `/poteto-mode`, `/how`, `/why`, `/recall`, `/correct`, `/create-verification-skill` (`verify-<game>`), `/create-formal-verification-skill` (save formats, state machines, netcode) | Lives under `pstack/` in `cursor/plugins` (`main`). Sparse-checkout `pstack` only when mirroring. |
+| **[`gstack`](https://github.com/garrytan/gstack)** | Core | Safety guards, lean session checkpoints, and merge-queue verification | `/guard` (`/careful` + `/freeze`), `/context-save`, `/context-restore`, `/sync-gbrain`, `/review`, `/ship`, `gstack-ship-queue` / `merge-queue`, `gstack-upgrade` | Moves quickly and renames commands. `/pair-agent` is for browser/remote-agent pairing QA, **not** git worktree merging. |
+| **[`headroom`](https://github.com/headroomlabs-ai/headroom)** | Core | Local-first, **reversible** context compression (CCR) for engine logs, shader dumps, test traces, and diffs | `headroom proxy --port 8787`, `headroom wrap claude --memory`, `headroom_retrieve`, `SmartCrusher`, `LogCompressor`, `DiffCompressor`, `SearchCompressor` | Always call `headroom_retrieve` before diagnosing subtle errors, editing shaders/binary formats, or approving diffs. Keep CCR cache out of git. |
+| **[`mstack`](https://github.com/markustripp/mstack)** | Core (large games) | Optional local Knowledge MCP server (`rmcp` + embedded Turso/SQLite) | `services/template`, `skills/mstack-sync`, custom tools mapping scenes, events, asset tags, dialogue/lore, and `ENGINE.md` contracts | Provides the Rust/MCP backend template; you define project-specific query tools. Skip for small games where grep + `ENGINE.md` suffice. |
+| **[`astack`](https://github.com/astack-tech/astack)** | Core (content-heavy) | Optional **offline** batch pipeline for asset/dialogue/spec preprocessing | `@astack-tech/core@beta`, `@astack-tech/components@beta`, `Component`, `Pipeline`, `Port.I()` / `Port.O()` | Default branch is **`master`** (not `main`). Public beta—pin versions and keep offline outside the coding agent loop. |
+| **[`skymanbp/CodeEraser`](https://github.com/skymanbp/CodeEraser)** | **Recommended** · `Apache-2.0` | Deterministic write-time anti-entropy guard (blocks duplicate code, oversized files, docdup, commented-out residue) | AST for **C, C++, Rust, Python, TS/TSX, Lua** (+ size/doc checks); `PreToolUse` hook, Stop audit, `ce precommit`, `ce arch`, `ce deadcode`, 21 read-only MCP tools | No C#/GDScript AST grammar; hooks cannot intercept shell writes (keep CI/`ce precommit` as backstop). Verify `SHA256SUMS` on unsigned releases. |
+| **[`depwire/depwire`](https://github.com/depwire/depwire)** | **Recommended** · `BUSL-1.1` *(→ Apache-2.0 2029-02-25)* | Deterministic dependency graph & blast-radius checks before moving/splitting/deleting modules | 16 languages **incl. C, C++, C#, Rust, Python, TS** (+ CMake/Conan/vcpkg/`.csproj`); `whatif`, `verify-change`, `diff`, C++ health checks; 24 MCP tools | Use `--no-dependency-audit` (`dependencyAudit: false`) to avoid registry metadata calls. Internal/OSS use OK; commercial third-party code-analysis service restricted until 2029. |
+| **[`aoci-spec/aoci-code`](https://github.com/aoci-spec/aoci-code)** | **Recommended (larger games)** · `FSL-1.1-MIT` *(Fair Source)* | Persistent Git-versioned whole-codebase FRAS map (`aoci.txt`, `aoci.meta.txt`, `aoci.code.txt`) read once by new agents | Go single binary (`aoci.exe`), 9 MCP tools, native `--agent antigravity`, `codex`, `claude`, `cursor`, `opencode`; optional DB schema index | Initial build takes time & tokens (~1 hr / 200k LOC). In parallel worktrees, **only the lead** updates/aligns `aoci.code.txt` after merging. |
+| **[`gzoonet/cortex`](https://github.com/gzoonet/cortex)** | **Optional (multi-repo)** · `MIT` | Cross-project knowledge graph over Markdown notes, `DECISIONS.md`, configs, and TS/JS/PY | SQLite + LanceDB, contradiction detection, `privacy set <dir> restricted`, Ollama `local-only` mode, 12 MCP tools | Not a replacement for `ENGINE.md`, `aoci-code`, or `.agent/` checkpoints; does not watch C/C++/C#/Rust directly. |
+
+**Evaluated & skipped for game dev:** `ActionD` (macOS/Linux + `LGH` dependent), `mcp-context-condenser` (overlaps `headroom` without reversible CCR), `wtfm` (headless web-template user docs, not game UIs), `Selfware/liquid` (external REST/IoT runtime adapters; missing root `LICENSE`), and `opentabs` (browser-session SaaS API automation—useful separately, not for game code). See [Section 8 of the Reverse Engineering & Porting guide](reverse-engineering-and-porting.md#evaluated--intentionally-excluded-repositories) for the full breakdown.
 
 ### Recommended adoption order
 
 1. **`pstack` `verify-<game>` + `/correct`:** Script an automated way to launch the slice, replay inputs, and capture screenshots/logs so agents prove gameplay works, and turn repeated mistakes into types, lints, hooks, or tests.
-2. **`gstack` `/guard` + checkpoints:** Protect master assets and shared files with directory boundaries, and save ~20–30 line git-anchored checkpoints alongside `WORKERS.md`, `BUGS.md`, and `DECISIONS.md` (keeping these canonical over optional `headroom --memory`).
-3. **`headroom` local CCR proxy:** Add once compiler errors, engine logs, JSON data tables, and multi-worktree diffs bloat context windows.
-4. **`mstack` MCP server** *(large games only)*: Index scene/event/asset dependencies so workers can query indirect links deterministically.
-5. **`astack` offline pipeline** *(content-heavy games only)*: Batch-convert or validate data tables, dialogue trees, and subsystem specs before coding begins.
+2. **`CodeEraser` + `depwire`:** Enforce deterministic anti-duplication/size write guards and check blast radius before refactoring modules (pass `--no-dependency-audit` on `depwire security`).
+3. **`gstack` `/guard` + checkpoints:** Protect master assets and shared files with directory boundaries, and save ~20–30 line git-anchored checkpoints alongside `WORKERS.md`, `BUGS.md`, and `DECISIONS.md` (keeping these canonical over optional `headroom --memory` or `cortex`).
+4. **`headroom` local CCR proxy:** Add once compiler errors, engine logs, JSON data tables, and multi-worktree diffs bloat context windows.
+5. **`aoci-code` whole-system map** *(larger games after vertical slice)*: Let the lead keep a Git-versioned FRAS map aligned across sessions/agents.
+6. **`mstack` MCP server** *(large games only)*: Index scene/event/asset dependencies so workers can query indirect links deterministically.
+7. **`astack` offline pipeline** *(content-heavy games only)* & optional **`cortex`** *(multi-project notes search)*.
 
 ### `headroom` quick setup (local-first)
 
@@ -666,12 +676,16 @@ claude
   - `https://github.com/astack-tech/astack/commits/master.atom`
   - `https://github.com/markustripp/mstack/commits/main.atom`
   - `https://github.com/headroomlabs-ai/headroom/commits/main.atom`
+  - `https://github.com/aoci-spec/aoci-code/commits/main.atom`
+  - `https://github.com/depwire/depwire/commits/main.atom`
+  - `https://github.com/skymanbp/CodeEraser/commits/main.atom`
+  - *(Optional)* `https://github.com/gzoonet/cortex/commits/main.atom`
 
-  Trigger `repository_dispatch` (`event_type: "upstream-stack-updated"`) on your personal stack repo using a fine-grained PAT (`contents: write`), mirror all five repos into `upstream/` (using `--depth 1 --filter=blob:none --sparse` + `sparse-checkout set pstack` for `cursor/plugins`), and open a PR with `peter-evans/create-pull-request@v7`. Review diffs before cherry-picking—never merge blindly.
+  Trigger `repository_dispatch` (`event_type: "upstream-stack-updated"`) on your personal stack repo using a fine-grained PAT (`contents: write`), mirror all selected repos into `upstream/` (using `--depth 1 --filter=blob:none --sparse` + `sparse-checkout set pstack` for `cursor/plugins`), and open a PR with `peter-evans/create-pull-request@v7`. Review diffs before cherry-picking—never merge blindly.
 - **Option B — Local sparse mirror (Windows PowerShell / Unix):** Clone shallow mirrors into `$HOME\.stack-radar` (Windows) or `~/.stack-radar/` (macOS/Linux) with `git init` tracking history on a Task Scheduler / `cron` / `launchd` schedule, then ask your agent to diff the last 24h against your personal rules and propose targeted edits without auto-applying.
 - **Option C — Native auto-update *(direct tool usage only)*:** In Claude Code enable `cursor-plugins` marketplace auto-update via `/plugin` → **Marketplaces** → `cursor-plugins` → **Enable auto-update**; `gstack` ships `gstack-upgrade`.
 
-See [Section 8 of the Reverse Engineering & Porting guide](reverse-engineering-and-porting.md#8-agent-tooling-stack-pstack-mstack-headroom-gstack-astack) for the full copy-paste `sync-upstreams.yml`, Windows PowerShell `sync-stack-radar.ps1` script, and upstream diff triage checklist.
+See [Section 8 of the Reverse Engineering & Porting guide](reverse-engineering-and-porting.md#8-agent-tooling-stack) for the full copy-paste `sync-upstreams.yml`, Windows PowerShell `sync-stack-radar.ps1` script, and upstream diff triage checklist.
 
 ---
 
@@ -695,5 +709,6 @@ See [Section 8 of the Reverse Engineering & Porting guide](reverse-engineering-a
 - [`markustripp/mstack`](https://github.com/markustripp/mstack)
 - [`headroomlabs-ai/headroom`](https://github.com/headroomlabs-ai/headroom)
 - [`astack-tech/astack`](https://github.com/astack-tech/astack) *(default branch: `master`)*
+- [`aoci-spec/aoci-code`](https://github.com/aoci-spec/aoci-code) (`FSL-1.1-MIT`) · [`depwire/depwire`](https://github.com/depwire/depwire) (`BUSL-1.1` → Apache-2.0 on 2029-02-25) · [`skymanbp/CodeEraser`](https://github.com/skymanbp/CodeEraser) (`Apache-2.0`) · [`gzoonet/cortex`](https://github.com/gzoonet/cortex) (`MIT`, optional)
 
 [Back to Development Docs](README.md) · [Reverse Engineering, Source Porting & Cross-Engine Porting](reverse-engineering-and-porting.md)
