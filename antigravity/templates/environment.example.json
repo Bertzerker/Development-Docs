@@ -1,0 +1,9 @@
+{
+  "install": "node --version",
+  "terminals": [
+    {
+      "name": "workbench",
+      "command": "node antigravity/lab/workbench.mjs"
+    }
+  ]
+}

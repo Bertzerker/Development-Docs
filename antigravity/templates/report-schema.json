@@ -1,0 +1,27 @@
+{
+  "type": "object",
+  "properties": {
+    "first_divergent_step": {
+      "type": ["integer", "null"],
+      "description": "1-based step number of the first mismatch, or null if none."
+    },
+    "final_scrap": {
+      "type": "integer",
+      "description": "Scrap balance at the end of the supplied trace."
+    },
+    "expected_final_scrap": {
+      "type": "integer",
+      "description": "Expected scrap balance under the once-per-order-ID refund rule."
+    },
+    "cannot_prove": {
+      "type": "string",
+      "description": "One claim this CSV trace cannot establish on its own."
+    }
+  },
+  "required": [
+    "first_divergent_step",
+    "final_scrap",
+    "expected_final_scrap",
+    "cannot_prove"
+  ]
+}

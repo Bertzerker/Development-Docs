@@ -4,6 +4,8 @@ Practical guides to building, investigating and porting games with AI agents.
 
 **New to Codex or ChatGPT?** [Debug a double payout in 15 minutes](codex-and-chatgpt/01-first-fix.md) using a five-event playtest and a small set of automated checks.
 
+**New to Google Antigravity?** [Fix a double refund in 15 minutes](antigravity/01-first-fix.md) using a six-event playtest trace, a live `/browser` workbench, and built-in checks.
+
 ## Documents
 
 ### 1. [Reverse Engineering, Source Porting & Cross-Engine Porting](reverse-engineering-and-porting.md)
@@ -27,3 +29,11 @@ Follow a player report from the first suspicious event through a tested code cha
 - [Copyable templates](codex-and-chatgpt/README.md#copy-into-your-project) include project instructions, a bug handoff, an `AGENTS.md` example and a save replay review skill.
 - [Four game workflows](codex-and-chatgpt/recipes.md) cover jump tuning, port comparisons, frame spikes and UI regressions.
 - [Quick reference](codex-and-chatgpt/reference.md) collects prompts, CLI commands and troubleshooting steps.
+
+### 4. [Google Antigravity for Game Development](antigravity/README.md)
+Follow a crafting cancel bug from a six-row playtest trace and live `/browser` workbench through a verified fix, review, and headless release check.
+- [Ten hands-on lessons](antigravity/README.md#ten-lessons) cover `/grill-me` and `/plan`, `/browser`, surfaces and sandboxing, layered rules, `/learn` and skills, MCP/plugins/hooks, `/swarm` and worktrees, and `agy -p` CI checks.
+- [Deep dives and comparisons](antigravity/README.md#deep-dives-and-comparisons) cover a [side-by-side delivery-lab comparison with Codex](antigravity/delivery-lab-comparison.md), [Remote Agents / Remote Control / SSH](antigravity/remote-agents.md), and the [Antigravity Python SDK](antigravity/python-sdk.md).
+- [Copyable templates](antigravity/README.md#copy-into-your-project) include `AGENTS.md`, a glob-scoped rule, a refund-review skill, a read-only custom subagent, a cross-platform `SessionStart` hook, a JSON report schema, a Python SDK audit script, and `.agents/environment.json`.
+- [Four game workflows](antigravity/recipes.md) cover coyote-time planning, port parity diffs, `/boost` frame-spike triage, and live HUD clipping checks.
+- [Quick reference](antigravity/reference.md) collects prompts, `agy` vs. `/` commands, a Claude Code / Codex translation table, and troubleshooting steps.

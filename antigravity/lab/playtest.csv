@@ -1,0 +1,7 @@
+step,event,order_id,item,cost,scrap_after
+1,queue,C1,medkit,30,70
+2,reload,,,,70
+3,cancel,C1,medkit,30,100
+4,cancel,C1,medkit,30,130
+5,queue,C2,medkit,30,100
+6,cancel,C1,medkit,30,130
