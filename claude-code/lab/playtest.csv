@@ -1,0 +1,7 @@
+step,event,source,bonus,duration,speed_after,remaining_after
+1,apply,haste,20,30,120,30
+2,tick,,,10,120,20
+3,reload,,,,120,20
+4,apply,haste,20,30,140,20|30
+5,apply,tailwind,15,10,155,20|30|10
+6,tick,,,10,140,10|20

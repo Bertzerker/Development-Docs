@@ -6,6 +6,8 @@ Practical guides to building, investigating and porting games with AI agents.
 
 **New to Google Antigravity?** [Fix a double refund in 15 minutes](antigravity/01-first-fix.md) using a six-event playtest trace, a live `/browser` workbench, and built-in checks.
 
+**New to Claude Code?** [Fix a buff-stacking bug in 15 minutes](claude-code/01-first-fix.md) using a six-event status trace, Plan Mode, checkpoints, and built-in checks.
+
 ## Documents
 
 ### 1. [Reverse Engineering, Source Porting & Cross-Engine Porting](reverse-engineering-and-porting.md)
@@ -37,3 +39,10 @@ Follow a crafting cancel bug from a six-row playtest trace and live `/browser` w
 - [Copyable templates](antigravity/README.md#copy-into-your-project) include `AGENTS.md`, a glob-scoped rule, a refund-review skill, a read-only custom subagent, a cross-platform `SessionStart` hook, a JSON report schema, a Python SDK audit script, and `.agents/environment.json`.
 - [Four game workflows](antigravity/recipes.md) cover coyote-time planning, port parity diffs, `/boost` frame-spike triage, and live HUD clipping checks.
 - [Quick reference](antigravity/reference.md) collects prompts, `agy` vs. `/` commands, a Claude Code / Codex translation table, and troubleshooting steps.
+
+### 5. [Claude Code for Game Development](claude-code/README.md)
+Follow a buff-stacking and timer-refresh bug from a six-row status trace through Plan Mode, `/rewind` checkpoints, review, fail-closed `exit 2` hooks, and `claude -p` CI checks.
+- [Ten hands-on lessons](claude-code/README.md#ten-lessons) adapt [luongnv89/claude-howto](https://github.com/luongnv89/claude-howto) to this repository's style, covering `CLAUDE.md`/`AGENTS.md`, `paths:` rules, `/rewind`, merged skills, custom subagents, MCP/plugins, `exit 2` hooks, Bash `/sandbox`, Agent Teams, and `--bare` headless runs.
+- [Copyable templates](claude-code/README.md#copy-into-your-project) include `CLAUDE.md`, a `paths:` rule, a buff-review skill, a read-only subagent, cross-platform `SessionStart` and `PreToolUse` (`exit 2`) hooks, and a JSON report schema.
+- [Four game workflows](claude-code/recipes.md) cover jump-feel tuning with `/rewind`, port parity with `Explore`, frame-spike triage with `/debug`, and save-migration CI checks.
+- [Quick reference](claude-code/reference.md) collects prompts, `claude` vs. `/` commands, a **three-way Codex ↔ Antigravity ↔ Claude Code** translation table, and troubleshooting steps.
