@@ -9,6 +9,8 @@
 
 **Companion guide** — [Making a Game from Scratch (With or Without a Pre-Made Engine)](game-development.md) covers designing, building, testing, optimizing, and shipping an original game with AI agents.
 
+**Hands-on example** — [Compare a port with the original build](codex-and-chatgpt/recipes.md#2-compare-a-port-with-the-original-build) using ChatGPT to align traces and Codex to investigate the first divergent input.
+
 ## Table of Contents
 
 - [1. Define the question](#1-define-the-question)

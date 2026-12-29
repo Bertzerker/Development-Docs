@@ -9,6 +9,8 @@
 
 **Companion guide** — [Reverse Engineering, Source Porting & Cross-Engine Porting](reverse-engineering-and-porting.md) covers investigating an existing game, updating source ports, and moving assets and gameplay into another engine.
 
+**Hands-on lab** — [Debug a double payout with Codex and ChatGPT](codex-and-chatgpt/01-first-fix.md) before applying the same workflow to your first playable mission.
+
 ## Table of Contents
 
 - [1. Define the game](#1-define-the-game)

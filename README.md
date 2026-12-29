@@ -1,6 +1,8 @@
 # Development Docs
 
-Practical, agent-ready guides for building games from scratch and for reverse engineering or porting existing games.
+Practical guides to building, investigating and porting games with AI agents.
+
+**New to Codex or ChatGPT?** [Debug a double payout in 15 minutes](codex-and-chatgpt/01-first-fix.md) using a five-event playtest and a small set of automated checks.
 
 ## Documents
 
@@ -18,3 +20,10 @@ How to plan, architect, build, test, optimize, and release an original game usin
 - **Multi-agent workflow:** Codex, Claude, and Antigravity hierarchy with copy-ready prompts, parallel feature ownership, a vertical slice plan, and parallel QA testing.
 - **Production & release:** 3D modeling, rigging, and six-color motion capture; sound design; profiling and hardware-targeted optimization; and release packaging checklists.
 - **Optional agent tooling stack:** Integrating `pstack`, `mstack`, `headroom`, `gstack`, and `astack`, plus `aoci-code`, `depwire`, `CodeEraser`, and optional `cortex` for greenfield game projects (including upstream sync).
+
+### 3. [Codex & ChatGPT for Game Development](codex-and-chatgpt/README.md)
+Follow a player report from the first suspicious event through a tested code change and a release decision.
+- [Ten hands-on lessons](codex-and-chatgpt/README.md#ten-lessons) cover ChatGPT projects and data analysis, Codex setup, reviews, skills, MCP, hooks and parallel work.
+- [Copyable templates](codex-and-chatgpt/README.md#copy-into-your-project) include project instructions, a bug handoff, an `AGENTS.md` example and a save replay review skill.
+- [Four game workflows](codex-and-chatgpt/recipes.md) cover jump tuning, port comparisons, frame spikes and UI regressions.
+- [Quick reference](codex-and-chatgpt/reference.md) collects prompts, CLI commands and troubleshooting steps.

@@ -1,0 +1,6 @@
+step,event,delivery_id,route,reward,credits_after
+1,complete,A17,docks,40,140
+2,reload,,,,140
+3,complete,A17,docks,40,180
+4,complete,B22,docks,25,205
+5,complete,A17,docks,40,245
